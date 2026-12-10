@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AURA — Build Plan for a 3-Person Team</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #0E1715; --muted: #5B6B67; --line: #E3EAE8; --soft: #F4F8F7;
+  --teal: #35CFC8; --blue: #438CCB; --violet: #8974E8; --night: #070F0D;
+  --grad: linear-gradient(120deg, #35CFC8 0%, #438CCB 60%, #8974E8 100%);
+  --be: #438CCB; --fe: #8974E8; --an: #1FA39C;
+  --crit: #E5484D; --inf: #E9A23B; --auto: #30A46C; --blk: #7A8A86;
+}
+html, body { background: #fff; color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 16mm 15mm 14mm; position: relative; page-break-after: always; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+.foot { position: absolute; bottom: 8mm; left: 15mm; right: 15mm; display: flex; justify-content: space-between; font-size: 8pt; color: #9AA8A4; }
+.kicker { font-size: 8.5pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin-bottom: 4px; }
+h1 { font-size: 22pt; line-height: 1.15; letter-spacing: -.01em; margin-bottom: 8px; }
+h2 { font-size: 13pt; margin: 14px 0 6px; }
+h3 { font-size: 10.5pt; margin-bottom: 4px; }
+p { margin-bottom: 6px; }
+.lead { font-size: 11pt; color: #33423E; max-width: 165mm; }
+.muted { color: var(--muted); }
+small, .small { font-size: 8.5pt; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 6px 7px; border-bottom: 1.5px solid var(--ink); }
+td { padding: 5.5px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tight td { padding: 3.5px 7px; font-size: 8.6pt; }
+.pill { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: 1.5px 7px; border-radius: 20px; white-space: nowrap; }
+.p-have { background: #DDF5EA; color: #19734A; }
+.p-part { background: #FFF1D6; color: #8A5A00; }
+.p-new { background: #FDE4E4; color: #A12A2E; }
+.p-w1 { background: #DFF6F5; color: #0F6F6A; }
+.p-w2 { background: #ECE8FC; color: #5A43C2; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 9px; }
+.card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; background: #fff; }
+.card.soft { background: var(--soft); border-color: transparent; }
+.role { border-radius: 10px; padding: 10px 11px 8px; border: 1px solid var(--line); border-top: 4px solid; }
+.role h3 { display: flex; align-items: center; gap: 6px; }
+.role .tag { font-size: 7.5pt; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+.role ul { list-style: none; font-size: 8.8pt; }
+.role li { padding: 2.5px 0 2.5px 13px; position: relative; border-bottom: 1px dashed #EDF1F0; }
+.role li:last-child { border-bottom: 0; }
+.role li::before { content: ""; position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 2px; border: 1.3px solid currentColor; opacity: .55; }
+.role li b { font-weight: 600; }
+.r-be { border-top-color: var(--be); } .r-be .tag { background: var(--be); } .r-be li { color: #1d3a55; }
+.r-fe { border-top-color: var(--fe); } .r-fe .tag { background: var(--fe); } .r-fe li { color: #33285e; }
+.r-an { border-top-color: var(--an); } .r-an .tag { background: var(--an); } .r-an li { color: #0f4542; }
+.role li span { color: var(--ink); }
+.featrow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 6px 0 10px; }
+.feat { border-radius: 8px; padding: 7px 7px 6px; background: var(--soft); font-size: 8pt; line-height: 1.3; }
+.feat b { display: block; font-size: 8.6pt; margin-bottom: 2px; }
+.feat .n { font-size: 7pt; font-weight: 700; color: var(--blue); }
+.done { background: #F7FBFA; border-left: 3px solid var(--teal); padding: 7px 10px; font-size: 9pt; border-radius: 0 8px 8px 0; margin-top: 8px; }
+.warn { background: #FFF8EC; border-left: 3px solid var(--inf); padding: 7px 10px; font-size: 9pt; border-radius: 0 8px 8px 0; }
+.flow { display: flex; align-items: stretch; gap: 0; margin: 6px 0 4px; }
+.flow .st { flex: 1; background: var(--soft); border-radius: 8px; padding: 7px 8px; font-size: 8.3pt; line-height: 1.3; }
+.flow .st b { display: block; font-size: 8.8pt; }
+.flow .ar { width: 14px; display: flex; align-items: center; justify-content: center; color: #9AA8A4; font-weight: 700; }
+
+/* Cover */
+.cover { background: var(--night); color: #EAF3F1; padding: 22mm 18mm; }
+.cover .glow { position: absolute; width: 520px; height: 520px; right: -150px; top: -120px; background: radial-gradient(circle, rgba(53,207,200,.28), rgba(67,140,203,.10) 45%, transparent 70%); }
+.cover .glow2 { position: absolute; width: 420px; height: 420px; left: -160px; bottom: -120px; background: radial-gradient(circle, rgba(137,116,232,.25), transparent 65%); }
+.cover h1 { font-size: 40pt; letter-spacing: -.02em; margin: 26mm 0 6mm; line-height: 1.02; }
+.cover h1 em { font-style: normal; color: #35CFC8; } .cover h1 em u { text-decoration: none; color: #6FA6E0; } .cover h1 em s { text-decoration: none; color: #9A88F0; }
+.cover .sub { font-size: 13pt; color: #A9BDB8; max-width: 140mm; }
+.cover .meta { position: absolute; left: 18mm; right: 18mm; bottom: 20mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cover .meta div { border-top: 1px solid #23332F; padding-top: 8px; font-size: 9pt; color: #8FA5A0; }
+.cover .meta b { display: block; color: #EAF3F1; font-size: 11pt; margin-bottom: 2px; }
+.brandrow { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .3em; font-size: 11pt; position: relative; }
+
+/* Phones */
+.phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; justify-items: center; }
+.phone { width: 196px; height: 392px; border-radius: 30px; background: #0A1210; padding: 7px; box-shadow: 0 0 0 1.5px #2A3633, 0 10px 24px rgba(7,15,13,.18); }
+.scr { width: 100%; height: 100%; border-radius: 24px; background: #0D1715; color: #E8F1EF; overflow: hidden; position: relative; font-size: 7.6pt; line-height: 1.35; padding: 0 11px; }
+.sb { display: flex; justify-content: space-between; font-size: 6.8pt; color: #9FB3AE; padding: 8px 4px 6px; font-weight: 600; }
+.cap { text-align: center; font-size: 8.3pt; margin-top: 6px; font-weight: 600; }
+.cap span { display: block; font-weight: 400; color: var(--muted); font-size: 7.6pt; }
+.s-title { font-size: 12pt; font-weight: 700; margin: 2px 0 2px; letter-spacing: -.01em; }
+.s-sub { color: #8EA39E; font-size: 7.2pt; margin-bottom: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 6.9pt; font-weight: 600; }
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.sc { background: #15211E; border: 1px solid #1F2E2A; border-radius: 13px; padding: 8px 9px; margin-bottom: 7px; }
+.sc .lbl { font-size: 6.5pt; letter-spacing: .08em; text-transform: uppercase; color: #7F958F; font-weight: 700; margin-bottom: 3px; }
+.orb { width: 80px; height: 80px; margin: 6px auto 6px; border-radius: 50%; position: relative; background: radial-gradient(circle at 50% 50%, rgba(53,207,200,.35), rgba(67,140,203,.12) 55%, transparent 72%); display: flex; align-items: center; justify-content: center; }
+.orb-old::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; padding: 4px; background: conic-gradient(from 200deg, #35CFC8, #438CCB, #8974E8, #35CFC8); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.orb i { width: 26px; height: 26px; border-radius: 50%; background: #35CFC8; box-shadow: 0 0 24px #35CFC8; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tile { background: #15211E; border-radius: 11px; padding: 5px 8px; border: 1px solid #1F2E2A; }
+.tile b { display: block; font-size: 10pt; }
+.tile small { color: #8EA39E; font-size: 6.6pt; }
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: #0A1311; border-top: 1px solid #1B2825; display: flex; justify-content: space-around; align-items: center; font-size: 6.3pt; color: #6F8580; }
+.tabbar .on { color: #35CFC8; font-weight: 700; }
+.tabbar div { text-align: center; }
+.tabbar div::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 4px; border: 1.4px solid currentColor; margin: 0 auto 2px; }
+.btn { display: block; text-align: center; padding: 7px; border-radius: 10px; font-weight: 700; font-size: 7.6pt; }
+.btn.pri { background: #35CFC8; color: #052421; }
+.btn.ghost { border: 1px solid #2B3C38; color: #CFE0DC; }
+.row { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #1B2926; }
+.row:last-child { border-bottom: 0; }
+.av { width: 20px; height: 20px; border-radius: 50%; background: #23332F; display: inline-flex; align-items: center; justify-content: center; font-size: 6.8pt; font-weight: 700; margin-right: 6px; color: #BFD3CE; }
+.tier { font-size: 6.4pt; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+.t-c { background: rgba(229,72,77,.18); color: #FF8A8E; } .t-i { background: rgba(233,162,59,.18); color: #F5C26B; }
+.t-a { background: rgba(48,164,108,.2); color: #6FD9A2; } .t-b { background: rgba(122,138,134,.22); color: #AAB8B5; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 7px; }
+.mode { border-radius: 11px; padding: 5px 8px; background: #15211E; border: 1px solid #1F2E2A; }
+.mode b { display: block; font-size: 8.4pt; }
+.mode small { color: #8EA39E; font-size: 6.4pt; }
+.mode .sw { width: 12px; height: 12px; border-radius: 4px; margin-bottom: 3px; }
+.mode.on { border-color: #EF5350; background: linear-gradient(160deg, rgba(239,83,80,.20), #15211E 70%); }
+.wave { display: flex; gap: 2.5px; align-items: center; justify-content: center; height: 34px; margin: 6px 0; }
+.wave i { width: 3px; border-radius: 3px; background: linear-gradient(#35CFC8, #8974E8); }
+.ov { position: absolute; inset: 0; background: rgba(5,10,9,.86); display: flex; flex-direction: column; align-items: center; padding: 50px 16px 0; text-align: center; }
+.ring { width: 92px; height: 92px; border-radius: 50%; background: conic-gradient(#35CFC8 0 70%, #22302C 70% 100%); display: flex; align-items: center; justify-content: center; margin: 14px 0 12px; }
+.ring span { width: 78px; height: 78px; border-radius: 50%; background: #0B1412; display: flex; align-items: center; justify-content: center; font-size: 24pt; font-weight: 700; }
+.appic { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(45deg, #F9A13B, #E1306C, #8A3AB9); }
+.tiers4 { display: flex; gap: 4px; margin-top: 8px; }
+.tiers4 span { font-size: 6.2pt; padding: 2px 6px; border-radius: 6px; background: #1A2724; color: #7F958F; }
+.tiers4 span.on { background: #35CFC8; color: #052421; font-weight: 700; }
+.bar { height: 4px; background: #22302C; border-radius: 4px; overflow: hidden; margin: 6px 0 3px; }
+.bar i { display: block; height: 100%; background: var(--grad); }
+.minis { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 7px; }
+.mini { background: #15211E; border-radius: 9px; padding: 6px 7px; border: 1px solid #1F2E2A; }
+.mini b { font-size: 9pt; display: block; }
+.mini small { font-size: 6.3pt; color: #8EA39E; }
+.quote { font-size: 7.4pt; color: #CFE0DC; font-style: italic; border-left: 2px solid #35CFC8; padding-left: 7px; }
+.web { width: 100%; border-radius: 10px; background: #0D1715; color: #E8F1EF; overflow: hidden; box-shadow: 0 0 0 1.5px #2A3633; font-size: 7.6pt; }
+.web .top { display: flex; gap: 5px; padding: 7px 10px; background: #0A1311; border-bottom: 1px solid #1B2825; align-items: center; }
+.web .top i { width: 7px; height: 7px; border-radius: 50%; background: #2B3C38; }
+.web table { font-size: 7.4pt; }
+.web th { color: #7F958F; border-bottom: 1px solid #22302C; font-size: 6.6pt; padding: 5px 8px; }
+.web td { border-bottom: 1px solid #18241F; padding: 5px 8px; color: #D6E4E0; }
+.swatch { display: flex; gap: 8px; align-items: center; font-size: 8.4pt; }
+.swatch i { width: 26px; height: 26px; border-radius: 7px; flex: none; }
+.timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; margin-top: 4px; }
+.timeline div { padding: 6px 7px; font-size: 8pt; border-left: 2px solid var(--line); }
+.timeline b { display: block; font-size: 8.6pt; color: var(--blue); }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. COVER ============ -->
+<section class="page cover">
+  <div class="glow"></div><div class="glow2"></div>
+  <div class="brandrow">
+    <svg width="34" height="34" viewBox="0 0 128 128" fill="none"><defs><linearGradient id="g1" x1="18" y1="18" x2="110" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35CFC8"/><stop offset="68%" stop-color="#438CCB"/><stop offset="100%" stop-color="#8974E8"/></linearGradient></defs><circle cx="64" cy="64" r="42" stroke="#454B5C" stroke-opacity=".35" stroke-width="8"/><path d="M 64 22 A 42 42 0 1 1 25.4 80.5" stroke="url(#g1)" stroke-width="10" stroke-linecap="round"/><circle cx="64" cy="64" r="7.5" fill="#35CFC8"/></svg>
+    AURA
+  </div>
+  <h1 style="position:relative">From wellness app<br>to <em>phone <u>mana</u><s>ger</s></em>.<br>Build plan.</h1>
+  <p class="sub" style="position:relative">The plan to grow the existing <b style="color:#fff">aura-agent</b> repo into the AURA from the blueprint and pitch decks: two pieces of work, three people, and the screens to build.</p>
+  <div class="meta">
+    <div><b>Work 1 — Control</b>7 features · builds on what the repo already has</div>
+    <div><b>Work 2 — Learn &amp; Protect</b>6 features + security · the AI-heavy half</div>
+    <div><b>Team of 3</b>Backend · Frontend · Android &amp; AI</div>
+  </div>
+</section>
+
+<!-- ============ 2. WHERE WE ARE ============ -->
+<section class="page">
+  <div class="kicker">01 · Starting point</div>
+  <h1>What the repo already gives us</h1>
+  <p class="lead">Today, <b>aura-agent</b> is a privacy-first <i>wellness</i> app: React + TypeScript + Capacitor on Android, a small Kotlin plugin, and a FastAPI server. The blueprint describes a <i>phone manager</i>: voice, modes, call and app control. Most of the base we need is already built. The new work is mostly Android system services and new screens.</p>
+
+  <table style="margin-top:8px">
+    <tr><th style="width:27%">Already in the repo</th><th style="width:12%">Status</th><th>How AURA reuses it</th></tr>
+    <tr><td><b>Encrypted vault</b>, consent, crypto-shred "delete everything"</td><td><span class="pill p-have">Built + tested</span></td><td>Stores modes, contact tiers and the action log (Tier 1 data). Crypto-shred is the core of the kill-switch wipe.</td></tr>
+    <tr><td><b>Audit log</b> (hash chain) + <b>network ledger</b></td><td><span class="pill p-have">Built + tested</span></td><td>Backs the "Transparent actions" promise in the Privacy Center: every action and every byte sent is visible.</td></tr>
+    <tr><td><b>Voice</b>: phone STT/TTS, ElevenLabs through the server</td><td><span class="pill p-part">Partial</span></td><td>Basis for Voice Master Control. Missing: an intent router for every feature, the "Aura stop" override, and a wake word.</td></tr>
+    <tr><td><b>Ask AURA</b>: local brain + command parser (alarm, calendar)</td><td><span class="pill p-part">Partial</span></td><td>Grows into the intent engine: add the intents navigate, lock app, mode, draft, briefing and filter call.</td></tr>
+    <tr><td><b>Native plugin</b>: usage stats, app limits, reminders, alarm, calendar add, biometric, widget, Health Connect</td><td><span class="pill p-part">Partial</span></td><td>App limits become Focus tiers. Usage stats feed the Time Map. Alarm and calendar feed the Scheduler.</td></tr>
+    <tr><td><b>Routine, insights, weekly summary, goals</b></td><td><span class="pill p-have">Built</span></td><td>Data source for the Daily Briefing and, later, schedule learning.</td></tr>
+    <tr><td><b>Server</b>: accounts, encrypted blob mailbox, LLM proxy with safety prompt and rate limit, voice proxy</td><td><span class="pill p-part">Partial</span></td><td>The mailbox is the Tier 2 encrypted backup. It grows into the "Mother": device registry, heartbeat, rules, kill commands.</td></tr>
+    <tr><td><b>Design system</b>: light and dark tokens, tab bar, cards, avatars, brand mark</td><td><span class="pill p-have">Built</span></td><td>Keep it. The new screens (page 6) use the same tokens and the brand gradient.</td></tr>
+  </table>
+
+  <h2>Not in the repo yet</h2>
+  <p class="small muted" style="margin-bottom:6px">These are blueprint features with no code in the repo.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:5px">
+    <span class="pill p-new">Life Modes</span><span class="pill p-new">Focus lock overlay (Accessibility)</span><span class="pill p-new">Call Priority Filter</span><span class="pill p-new">Notification Intelligence</span><span class="pill p-new">Daily spoken briefing</span><span class="pill p-new">Message / email writer</span><span class="pill p-new">App teaching</span><span class="pill p-new">Smart Maps + places</span><span class="pill p-new">Cleanup mode</span><span class="pill p-new">Wake word</span><span class="pill p-new">Heartbeat + kill switch</span><span class="pill p-new">Admin dashboard</span>
+  </div>
+
+  <h2>One decision that keeps this simple</h2>
+  <div class="card soft">
+    <b>Keep the current stack. Don't rewrite in pure Kotlin.</b> The screens stay in React (fast for the frontend person). Anything that needs Android system power (Accessibility, call screening, notification listener, DND) goes into the existing <code>AuraNative</code> Capacitor plugin as small Kotlin classes. The server stays FastAPI. Three people, one repo, three folders: <code>app/src</code>, <code>app/native-android</code>, <code>relay/</code> (rename it <code>server/</code>).
+  </div>
+  <div class="foot"><span>AURA build plan</span><span>2</span></div>
+</section>
+
+<!-- ============ 3. FEATURE SPLIT ============ -->
+<section class="page">
+  <div class="kicker">02 · The split</div>
+  <h1>13 features, two pieces of work</h1>
+  <p class="lead">Work 1 is the <b>Control</b> half: mostly rule-based, demo-ready, and built on what exists. Work 2 is the <b>Learn &amp; Protect</b> half: the parts that need AI, learning over days, or deep security. Finish Work 1 and you already have a phone manager you can demo.</p>
+
+  <h2><span class="pill p-w1" style="font-size:9pt">WORK 1</span>&nbsp; Control — "AURA runs my phone when I tell it to"</h2>
+  <div class="featrow">
+    <div class="feat"><span class="n">PART 01</span><b>Voice Master Control</b>Tap-to-talk, intent router, "Aura stop", "very important"</div>
+    <div class="feat"><span class="n">PART 09</span><b>Life Modes</b>6 modes: Drive, Office, Family, Sleep, Busy, Free</div>
+    <div class="feat"><span class="n">PART 02</span><b>Focus / Busy</b>Tiers 1–3: nudge, 10s countdown, hard lock</div>
+    <div class="feat"><span class="n">PART 03</span><b>Call Filter (basic)</b>Critical rings · Inform silent · Block rejects</div>
+    <div class="feat"><span class="n">PART 07</span><b>Notifications</b>Score, batch during focus, digest after</div>
+    <div class="feat"><span class="n">PART 11</span><b>Smart Scheduler</b>Calendar read, meeting DND, deep-work blocks</div>
+    <div class="feat"><span class="n">PART 12</span><b>Daily Briefing</b>Spoken morning summary: calendar, weather, tasks</div>
+  </div>
+  <p class="small muted">+ Privacy Center upgrade (action log, "The Wall") and a "Mother-lite" server (device registry, heartbeat, rules).</p>
+
+  <h2><span class="pill p-w2" style="font-size:9pt">WORK 2</span>&nbsp; Learn &amp; Protect — "AURA knows me and keeps me safe"</h2>
+  <div class="featrow" style="grid-template-columns:repeat(6,1fr)">
+    <div class="feat"><span class="n">PART 04 + 10</span><b>Style + Writer</b>Learn your tone; draft emails and messages for approval</div>
+    <div class="feat"><span class="n">PART 06</span><b>App Teaching</b>"Aura watch me": record taps, replay on schedule</div>
+    <div class="feat"><span class="n">PART 08</span><b>Smart Maps</b>Named places, "take me to college", commute alert</div>
+    <div class="feat"><span class="n">PILLAR 2</span><b>Time Map + proactive</b>7-day learning, acts before you ask</div>
+    <div class="feat"><span class="n">PART 05 + 13</span><b>Wellbeing + Cleanup</b>Companion chat; duplicate-photo cleanup</div>
+    <div class="feat"><span class="n">SECURITY</span><b>Kill switch + Admin</b>3 kill levels, wake word, founder dashboard</div>
+  </div>
+  <p class="small muted">Also in Work 2: Call Filter "Auto" tier (AI answers the caller) and Focus Tier 4 "Deep Focus".</p>
+
+  <h2>How a command flows (both works)</h2>
+  <div class="flow">
+    <div class="st"><b>1 · Hear</b>Tap mic (W1) or wake word (W2). Speech → text.</div><div class="ar">›</div>
+    <div class="st"><b>2 · Understand</b>Intent router: rules first, LLM only if unsure.</div><div class="ar">›</div>
+    <div class="st"><b>3 · Check</b>Privacy Gate + ethics rules. Confidence &lt; 85% → ask one question.</div><div class="ar">›</div>
+    <div class="st"><b>4 · Act</b>Native plugin: lock, DND, call rule, calendar, TTS.</div><div class="ar">›</div>
+    <div class="st"><b>5 · Log</b>Audit log + action log with Undo. Ledger shows any bytes sent.</div>
+  </div>
+
+  <h2>Who owns what (all features)</h2>
+  <table>
+    <tr><th>Person</th><th>Owns</th><th>Main folders</th></tr>
+    <tr><td><b style="color:var(--be)">A · Backend</b></td><td>Server ("Mother"), accounts, device registry, heartbeat, rules, LLM endpoints and guardrails, backups, admin dashboard API, kill commands</td><td><code>server/</code></td></tr>
+    <tr><td><b style="color:var(--fe)">B · Frontend</b></td><td>Every screen in the app, the design system, onboarding and permissions flow, state and vault wiring in TypeScript, the admin dashboard UI</td><td><code>app/src/pages</code>, <code>components</code></td></tr>
+    <tr><td><b style="color:var(--an)">C · Android &amp; AI</b></td><td>Kotlin services (Accessibility, call screening, notification listener, DND), voice pipeline, intent router, testing on a real phone, Play Store policy</td><td><code>app/native-android</code>, <code>app/src/native</code>, <code>app/src/voice</code></td></tr>
+  </table>
+  <div class="foot"><span>AURA build plan</span><span>3</span></div>
+</section>
+
+<!-- ============ 4. WORK 1 TASKS ============ -->
+<section class="page">
+  <div class="kicker">03 · Work 1 — Control</div>
+  <h1>Work 1: task list per person</h1>
+  <p class="lead">About 6 weeks. Each person can start on day one because the hand-offs are small, written contracts (page 8). Tick the boxes as you go.</p>
+
+  <div class="grid3" style="margin-top:8px">
+    <div class="role r-be">
+      <h3><span class="tag">A</span> Backend</h3>
+      <ul>
+        <li><b>Rename</b> <span>relay/ → server/ and keep all tests green</span></li>
+        <li><b>Device registry</b> <span>POST /v1/devices: id, model, app version, public key</span></li>
+        <li><b>Heartbeat</b> <span>POST /v1/heartbeat every 60s: health only, no personal data</span></li>
+        <li><b>Rules</b> <span>GET /v1/rules?since=v: versioned JSON (hard limits, soft limits, AI guardrails)</span></li>
+        <li><b>Summaries</b> <span>POST /v1/summarize for the notification digest and briefing (extend llm.py; takes text with names removed)</span></li>
+        <li><b>Tier 2 backup</b> <span>reuse the mailbox for modes, contact tiers and places (ciphertext only)</span></li>
+        <li><b>Remote lock</b> <span>an "amber" flag returned in the heartbeat reply (full kill switch comes in Work 2)</span></li>
+        <li><b>Rate limits + tests</b> <span>for every new route (pytest)</span></li>
+      </ul>
+    </div>
+    <div class="role r-fe">
+      <h3><span class="tag">B</span> Frontend</h3>
+      <ul>
+        <li><b>New Home</b> <span>voice orb, current mode chip, "next up" card, 4 status tiles</span></li>
+        <li><b>Voice sheet</b> <span>listening → transcript → result card with Confirm / Undo</span></li>
+        <li><b>Life Modes</b> <span>grid of 6, mode editor (apps, calls, notifications, tone)</span></li>
+        <li><b>Contacts &amp; tiers</b> <span>assign Critical / Inform / Block, today's call log</span></li>
+        <li><b>Notification digest</b> <span>"while you focused" summary + groups</span></li>
+        <li><b>Briefing screen</b> <span>play/pause, cards, saved text history</span></li>
+        <li><b>Privacy Center</b> <span>action log with Undo, network ledger, The Wall</span></li>
+        <li><b>Onboarding</b> <span>step-by-step permission screens that explain each Android permission</span></li>
+        <li><b>Focus overlay designs</b> <span>hand over to C as specs (sizes, copy, colours)</span></li>
+      </ul>
+    </div>
+    <div class="role r-an">
+      <h3><span class="tag">C</span> Android &amp; AI</h3>
+      <ul>
+        <li><b>Intent router</b> <span>extend commands/parse.ts: mode, lock, unlock, briefing, call, stop; ask the LLM only when the rules don't match</span></li>
+        <li><b>"Aura stop" / "very important"</b> <span>overrides that beat any mode</span></li>
+        <li><b>AccessibilityService</b> <span>detect app launch → overlay tiers 1–3 (upgrades AppLimits.kt)</span></li>
+        <li><b>CallScreeningService</b> <span>ask for the call-screening role; Critical rings, Inform silent, Block rejects</span></li>
+        <li><b>NotificationListener</b> <span>score each notification; hold during focus; send the batch to the frontend</span></li>
+        <li><b>DND + ringer</b> <span>apply mode settings (notification policy access)</span></li>
+        <li><b>Calendar read</b> <span>CalendarContract → meeting DND automatically</span></li>
+        <li><b>Briefing job</b> <span>WorkManager at wake time → build text → TTS</span></li>
+        <li><b>Heartbeat worker</b> <span>every 60s (15 min when idle) to the server</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Week by week</h2>
+  <div class="timeline">
+    <div><b>Week 1</b>Contracts agreed. Server rename. New Home + tab bar. Intent router skeleton.</div>
+    <div><b>Week 2</b>Life Modes end to end: screen ↔ DND, ringer and app list.</div>
+    <div><b>Week 3</b>Focus tiers 1–3 working on a real phone.</div>
+    <div><b>Week 4</b>Call filter + contacts screen. Registry + heartbeat live.</div>
+    <div><b>Week 5</b>Notification digest + meeting DND + briefing.</div>
+    <div><b>Week 6</b>Privacy Center, onboarding, bug-bash, demo video.</div>
+  </div>
+
+  <div class="done"><b>Work 1 is done when this demo works on a real phone:</b> say "Aura, office mode" → Instagram shows a 10-second countdown, a spam call is silently rejected while Mom still rings, notifications are held and come back as a 3-line digest, the next morning AURA speaks the briefing, and the Privacy Center lists every one of these actions with Undo.</div>
+  <div class="foot"><span>AURA build plan</span><span>4</span></div>
+</section>
+
+<!-- ============ 5. WORK 2 TASKS ============ -->
+<section class="page">
+  <div class="kicker">04 · Work 2 — Learn &amp; Protect</div>
+  <h1>Work 2: task list per person</h1>
+  <p class="lead">About 6–8 weeks. Start only when the Work 1 demo passes: everything here builds on modes, the router and the heartbeat.</p>
+
+  <div class="grid3" style="margin-top:8px">
+    <div class="role r-be">
+      <h3><span class="tag">A</span> Backend</h3>
+      <ul>
+        <li><b>Draft endpoint</b> <span>POST /v1/draft: instruction + style profile (numbers only) → draft; guardrails: no impersonation, no medical or legal advice</span></li>
+        <li><b>Kill switch</b> <span>levels Amber, Red, Black as a command queue; delivered with FCM</span></li>
+        <li><b>Rules audit trail</b> <span>who changed which rule, when, and from what to what</span></li>
+        <li><b>Admin API</b> <span>list devices, last heartbeat, rule versions, send a kill command (founder login + 2FA)</span></li>
+        <li><b>Tier 3 opt-in</b> <span>anonymous counters only (command type, success); no content</span></li>
+        <li><b>Deploy</b> <span>Cloud Run (asia-south1) + Firestore or keep SQLite→Postgres; CI deploy</span></li>
+      </ul>
+    </div>
+    <div class="role r-fe">
+      <h3><span class="tag">B</span> Frontend</h3>
+      <ul>
+        <li><b>Draft review card</b> <span>read aloud, Send / Edit / Change tone; edits are saved as corrections</span></li>
+        <li><b>Teach mode</b> <span>recording banner, name + schedule a script, step editor</span></li>
+        <li><b>Places</b> <span>saved places list + add from map, commute alert card</span></li>
+        <li><b>Time Map</b> <span>weekly pattern view, "AURA learned this" cards you can accept or reject</span></li>
+        <li><b>Wellbeing chat</b> <span>with a helpline card shown in crisis cases</span></li>
+        <li><b>Cleanup</b> <span>duplicate groups grid, confirm per group</span></li>
+        <li><b>Security screen</b> <span>trusted devices, kill level status</span></li>
+        <li><b>Admin dashboard (web)</b> <span>device table, rules editor, kill buttons</span></li>
+      </ul>
+    </div>
+    <div class="role r-an">
+      <h3><span class="tag">C</span> Android &amp; AI</h3>
+      <ul>
+        <li><b>Style profile</b> <span>user pastes or shares about 30 sent messages → about 20 numbers (length, formality, emoji, greetings); text discarded</span></li>
+        <li><b>Writer</b> <span>send email by share intent / mailto (the Gmail API needs Google verification), and WhatsApp through the user tapping Send (never auto-send)</span></li>
+        <li><b>App teaching</b> <span>record Accessibility node ids → JSON script → replay; stop if a step fails</span></li>
+        <li><b>Maps</b> <span>open Google Maps intent with coordinates; traffic check before usual leave time</span></li>
+        <li><b>Time Map</b> <span>7 days of unlock times, usage and location cluster → weekly JSON → proactive triggers</span></li>
+        <li><b>Wake word</b> <span>Porcupine "Hey Aura" in a foreground service (opt-in, battery-tested)</span></li>
+        <li><b>Integrity + wipe</b> <span>root/debugger check, Keystore keys, Black level = crypto-shred + lock</span></li>
+        <li><b>Cleanup</b> <span>MediaStore + perceptual hash (dHash) for duplicates</span></li>
+        <li><b>Optional</b> <span>on-device LLM (MediaPipe LLM / Gemma) as a "private mode"</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="done"><b>Work 2 is done when:</b> "Aura, email Prof. Sharma to move tomorrow's meeting to Thursday" gives a draft that sounds like you, which you approve; "Aura watch me" records attendance marking and it runs at 9 am on its own; at 8:15 AURA says "leave now, traffic on your usual route"; and from the admin dashboard you can lock a test phone and wipe it.</div>
+
+  <h2>Simplifications we chose on purpose</h2>
+  <table class="tight">
+    <tr><th style="width:30%">Blueprint says</th><th>We build first, because…</th></tr>
+    <tr><td>Gemma 2B on-device for everything</td><td>Rules + the existing server LLM with names removed first; the ledger shows exactly what is sent. On-device is an optional upgrade (a 1.4 GB model is heavy for testing).</td></tr>
+    <tr><td>Whisper Tiny + always-on wake word</td><td>Tap-to-talk with the phone's recogniser in Work 1. Porcupine in Work 2. Whisper only if offline speech recognition is required.</td></tr>
+    <tr><td>Call "Auto" tier answers in your voice</td><td>Hard on Android (no public API to talk to the caller). Work 1 has 3 tiers; the AI answer is a Work 2 experiment.</td></tr>
+    <tr><td>Kill switch silently uninstalls the app</td><td>Android does not allow an app to uninstall itself silently. Black level = wipe keys + data and lock the app instead.</td></tr>
+  </table>
+  <div class="foot"><span>AURA build plan</span><span>5</span></div>
+</section>
+
+<!-- ============ 6. DESIGN: SCREENS 1 ============ -->
+<section class="page">
+  <div class="kicker">05 · Front-end design</div>
+  <h1>The screens: Work 1</h1>
+  <p class="lead" style="margin-bottom:10px">Dark first, calm, one accent. The <b>aura ring</b> (teal → blue → violet) from the existing brand mark is the only gradient. Everything else is flat. Colour means meaning: modes and call tiers each have one fixed colour.</p>
+
+  <div class="phones">
+    <!-- Home -->
+    <div>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+        <div class="s-sub" style="margin:2px 0 0">Tuesday, 10 Dec</div>
+        <div class="s-title">Hey Pushty</div>
+        <span class="chip" style="background:rgba(67,140,203,.18);color:#8EC0EC"><span class="dot" style="background:#438CCB"></span>Office mode · until 5 PM</span>
+        <div class="orb"><svg width="80" height="80" viewBox="0 0 128 128" style="position:absolute;inset:0"><defs><linearGradient id="og" x1="18" y1="18" x2="110" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#35CFC8"/><stop offset="68%" stop-color="#438CCB"/><stop offset="100%" stop-color="#8974E8"/></linearGradient></defs><circle cx="64" cy="64" r="42" stroke="#2A3A36" stroke-width="8" fill="none"/><path d="M 64 22 A 42 42 0 1 1 25.4 80.5" stroke="url(#og)" stroke-width="9" stroke-linecap="round" fill="none"/></svg><i style="width:18px;height:18px"></i></div>
+        <div style="text-align:center;color:#8EA39E;font-size:7pt;margin:0 0 7px">Tap or say <b style="color:#E8F1EF">"Aura…"</b></div>
+        <div class="sc" style="padding:6px 9px"><div class="lbl">Next up</div><b>DBMS · 10:00</b> <span style="color:#8EA39E">· leave 9:35</span></div>
+        <div class="tiles">
+          <div class="tile"><small>Focus</small><b>Tier 2</b><small>3 apps locked</small></div>
+          <div class="tile"><small>Calls</small><b>4 held</b><small>Mom gets through</small></div>
+          <div class="tile"><small>Notifications</small><b>14</b><small>batched till 12</small></div>
+          <div class="tile"><small>Privacy</small><b>0 B</b><small>personal data sent</small></div>
+        </div>
+        <div class="tabbar"><div class="on">Home</div><div>Modes</div><div>Activity</div><div>Privacy</div><div>Me</div></div>
+      </div></div>
+      <div class="cap">Home<span>One orb, one mode, what's next</span></div>
+    </div>
+
+    <!-- Voice -->
+    <div>
+      <div class="phone"><div class="scr" style="background:linear-gradient(#0D1715 40%,#0F1D24)">
+        <div class="sb"><span>9:42</span><span>●●● 82%</span></div>
+        <div class="s-sub" style="text-align:center;margin-top:16px">Listening…</div>
+        <div class="wave"><i style="height:8px"></i><i style="height:16px"></i><i style="height:26px"></i><i style="height:14px"></i><i style="height:30px"></i><i style="height:20px"></i><i style="height:10px"></i><i style="height:24px"></i><i style="height:32px"></i><i style="height:18px"></i><i style="height:9px"></i><i style="height:22px"></i><i style="height:12px"></i><i style="height:6px"></i></div>
+        <div style="text-align:center;font-size:10.5pt;font-weight:600;margin:6px 4px 12px">"Aura, study mode for two hours"</div>
+        <div class="sc" style="border-color:#3A2B2E">
+          <div class="lbl" style="color:#FF8A8E">Busy mode · until 11:42</div>
+          <div class="row"><span>Instagram, YouTube</span><span class="tier t-c">Hard lock</span></div>
+          <div class="row"><span>Calls</span><span class="tier t-i">Critical only</span></div>
+          <div class="row"><span>Notifications</span><span class="tier t-b">Batched</span></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+          <span class="btn ghost">Undo</span><span class="btn pri">Start</span>
+        </div>
+        <div style="text-align:center;color:#6F8580;font-size:6.6pt;margin-top:12px">Say <b>"Aura stop"</b> anytime to end everything</div>
+      </div></div>
+      <div class="cap">Voice sheet<span>Always shows what will change</span></div>
+    </div>
+
+    <!-- Modes -->
+    <div>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>9:43</span><span>●●● 81%</span></div>
+        <div class="s-title">Life Modes</div>
+        <div class="s-sub">One tap or one sentence</div>
+        <div class="modes">
+          <div class="mode"><div class="sw" style="background:#E9A23B"></div><b>Drive</b><small>Read aloud</small></div>
+          <div class="mode"><div class="sw" style="background:#438CCB"></div><b>Office</b><small>Formal tone</small></div>
+          <div class="mode"><div class="sw" style="background:#F078AD"></div><b>Family</b><small>All unlocked</small></div>
+          <div class="mode"><div class="sw" style="background:#8974E8"></div><b>Sleep</b><small>Emergency only</small></div>
+          <div class="mode on"><div class="sw" style="background:#EF5350"></div><b>Busy · on</b><small>till 11:42</small></div>
+          <div class="mode"><div class="sw" style="background:#35CFC8"></div><b>Free</b><small>No rules</small></div>
+        </div>
+        <div class="sc"><div class="lbl">Busy mode does</div>
+          <div class="row"><span>Apps</span><span style="color:#8EA39E">5 hard-locked ›</span></div>
+          <div class="row"><span>Calls</span><span style="color:#8EA39E">Critical rings ›</span></div>
+          <div class="row"><span>Notifications</span><span style="color:#8EA39E">Hourly batch ›</span></div>
+                  </div>
+        <div class="tabbar"><div>Home</div><div class="on">Modes</div><div>Activity</div><div>Privacy</div><div>Me</div></div>
+      </div></div>
+      <div class="cap">Life Modes<span>6 colours, used everywhere</span></div>
+    </div>
+
+    <!-- Focus overlay -->
+    <div>
+      <div class="phone"><div class="scr" style="background:linear-gradient(135deg,#3b1d2f,#1d2b3f)">
+        <div class="ov">
+          <div class="appic"></div>
+          <div style="font-size:10pt;font-weight:700;margin-top:8px">Instagram</div>
+          <div style="color:#9FB3AE;font-size:7.4pt;margin-top:3px">You wanted to focus until <b style="color:#E8F1EF">12:00</b>.<br>Still want to open it?</div>
+          <div class="ring"><span>7</span></div>
+          <span class="btn pri" style="width:100%">Go back to work</span>
+          <span style="color:#6F8580;font-size:7pt;margin-top:8px">Open anyway in 7s</span>
+          <div class="tiers4"><span>1 Nudge</span><span class="on">2 Wait</span><span>3 Lock</span><span>4 Deep</span></div>
+        </div>
+      </div></div>
+      <div class="cap">Focus overlay · Tier 2<span>Native view, built by C from B's spec</span></div>
+    </div>
+
+    <!-- Calls -->
+    <div>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>11:05</span><span>●●● 74%</span></div>
+        <div class="s-title">Calls</div>
+        <div class="s-sub">Who gets through right now</div>
+        <div class="minis" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="mini"><b style="color:#FF8A8E">2</b><small>rang</small></div>
+          <div class="mini"><b style="color:#F5C26B">4</b><small>silenced</small></div>
+          <div class="mini"><b>7</b><small>blocked</small></div>
+        </div>
+        <div class="sc">
+          <div class="row"><span><span class="av">M</span>Mom</span><span class="tier t-c">Critical</span></div>
+          <div class="row"><span><span class="av">R</span>Rahul</span><span class="tier t-i">Inform</span></div>
+          <div class="row"><span><span class="av">P</span>Prof. Sharma</span><span class="tier t-i">Inform</span></div>
+          <div class="row"><span><span class="av">D</span>Delivery</span><span class="tier t-a">Auto · W2</span></div>
+          <div class="row"><span><span class="av">?</span>+91 98•• spam</span><span class="tier t-b">Block</span></div>
+        </div>
+        <div class="sc" style="padding:7px 9px"><div class="lbl">Rahul · 10:48 · silenced</div>Auto-reply sent: "In class, call you at 12"</div>
+        <div class="tabbar"><div>Home</div><div>Modes</div><div class="on">Activity</div><div>Privacy</div><div>Me</div></div>
+      </div></div>
+      <div class="cap">Call Priority<span>4 tiers, one colour each</span></div>
+    </div>
+
+    <!-- Briefing -->
+    <div>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>7:05</span><span>●●● 100%</span></div>
+        <div class="s-sub" style="margin:2px 0 0">Morning briefing</div>
+        <div class="s-title">Big day, 3 classes</div>
+        <div class="sc" style="display:flex;align-items:center;gap:8px">
+          <span style="width:26px;height:26px;border-radius:50%;background:#35CFC8;display:inline-flex;align-items:center;justify-content:center;color:#052421;font-weight:800">❚❚</span>
+          <div style="flex:1"><div class="bar"><i style="width:38%"></i></div><small style="color:#8EA39E">0:21 / 0:55</small></div>
+        </div>
+        <div class="minis">
+          <div class="mini"><small>Weather</small><b>24° · rain 3 PM</b></div>
+          <div class="mini"><small>Commute</small><b>25 min</b></div>
+          <div class="mini"><small>Calendar</small><b>3 events</b></div>
+          <div class="mini"><small>Due today</small><b>1 · 5 PM</b></div>
+        </div>
+        <div class="sc"><div class="lbl">What AURA said</div><div class="quote">"Morning. Three classes from 9, assignment due by 5, don't forget. Rain after 3, take a jacket. Rahul pinged about the project; reply before class."</div></div>
+        <div class="tabbar"><div class="on">Home</div><div>Modes</div><div>Activity</div><div>Privacy</div><div>Me</div></div>
+      </div></div>
+      <div class="cap">Daily Briefing<span>Spoken, then kept as text</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>AURA build plan</span><span>6</span></div>
+</section>
+
+<!-- ============ 7. DESIGN: SCREENS 2 + TOKENS ============ -->
+<section class="page">
+  <div class="kicker">05 · Front-end design</div>
+  <h1>Trust screens, Work 2 screens, and the rules</h1>
+
+  <div class="phones" style="margin-top:8px">
+    <!-- Notifications -->
+    <div>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>12:00</span><span>●●● 69%</span></div>
+        <div class="s-sub" style="margin:2px 0 0">Focus ended</div>
+        <div class="s-title">While you focused</div>
+        <div class="sc"><div class="quote">"23 notifications. Rahul sent 3 about tomorrow's plan. College emailed: assignment due Friday. Rest is Instagram, nothing urgent."</div></div>
+        <div class="sc">
+          <div class="row"><span><span class="dot" style="background:#E5484D;margin-right:6px"></span>Shown now</span><b>2</b></div>
+          <div class="row"><span><span class="dot" style="background:#E9A23B;margin-right:6px"></span>Friends · batched</span><b>6</b></div>
+          <div class="row"><span><span class="dot" style="background:#438CCB;margin-right:6px"></span>Work · batched</span><b>1</b></div>
+          <div class="row"><span><span class="dot" style="background:#7A8A86;margin-right:6px"></span>Social · silenced</span><b>14</b></div>
+        </div>
+        <span class="btn ghost">Read it to me</span>
+        <div class="tabbar"><div>Home</div><div>Modes</div><div class="on">Activity</div><div>Privacy</div><div>Me</div></div>
+      </div></div>
+      <div class="cap">Notification digest<span>Work 1</span></div>
+    </div>
+
+    <!-- Privacy -->
+    <div>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>21:30</span><span>●●● 40%</span></div>
+        <div class="s-title">Privacy Center</div>
+        <div class="sc" style="text-align:center;border-color:#1E3B34"><b style="font-size:11pt;color:#6FD9A2">No personal data left today</b><div style="color:#8EA39E">3 small requests · 1.6 KB in total</div></div>
+        <div class="sc"><div class="lbl">Network ledger</div>
+          <div class="row"><span>Open-Meteo · weather</span><span style="color:#8EA39E">212 B</span></div>
+          <div class="row"><span>AURA server · digest text</span><span style="color:#8EA39E">1.1 KB</span></div>
+          <div class="row"><span>AURA server · heartbeat</span><span style="color:#8EA39E">0.3 KB</span></div>
+        </div>
+        <div class="sc"><div class="lbl">Actions today</div>
+          <div class="row"><span>Blocked spam call 10:12</span><span style="color:#35CFC8">Undo</span></div>
+          <div class="row"><span>Locked Instagram 9:40</span><span style="color:#35CFC8">Undo</span></div>
+        </div>
+        <div class="tabbar"><div>Home</div><div>Modes</div><div>Activity</div><div class="on">Privacy</div><div>Me</div></div>
+      </div></div>
+      <div class="cap">Privacy Center<span>Reuses vault, audit log and ledger</span></div>
+    </div>
+
+    <!-- Draft -->
+    <div>
+      <div class="phone"><div class="scr">
+        <div class="sb"><span>14:10</span><span>●●● 58%</span></div>
+        <div class="s-sub" style="margin:2px 0 0">Draft · email</div>
+        <div class="s-title">To Prof. Sharma</div>
+        <span class="chip" style="background:rgba(137,116,232,.2);color:#C4B6FF">Sounds like you · 92%</span>
+        <div class="sc" style="margin-top:8px;font-size:7.8pt;line-height:1.5">Professor,<br><br>Could we move tomorrow's meeting to Thursday? I have a lab clash at the same time. Any slot after 2 works for me.<br><br>Thanks,<br>Pushty</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px"><span class="tiers4" style="margin:0"><span>Shorter</span><span>More formal</span><span>Change tone</span></span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><span class="btn ghost">Edit</span><span class="btn pri">Send</span></div>
+        <div style="text-align:center;color:#6F8580;font-size:6.6pt;margin-top:8px">AURA never sends without your tap</div>
+      </div></div>
+      <div class="cap">Draft review<span>Work 2</span></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:14px;grid-template-columns:1.15fr 1fr">
+    <div>
+      <h3>Admin dashboard (web, Work 2)</h3>
+      <div class="web">
+        <div class="top"><i></i><i></i><i></i><span style="margin-left:6px;color:#7F958F">AURA Mother · Devices</span></div>
+        <table>
+          <tr><th>Device</th><th>Version</th><th>Heartbeat</th><th>Rules</th><th>State</th></tr>
+          <tr><td>Pixel 7 · a3f9</td><td>1.4.0</td><td>12s ago</td><td>v18</td><td><span class="tier t-a">Trusted</span></td></tr>
+          <tr><td>Redmi 12 · 77c1</td><td>1.4.0</td><td>48s ago</td><td>v18</td><td><span class="tier t-a">Trusted</span></td></tr>
+          <tr><td>Unknown · e02b</td><td>1.3.2</td><td>3m ago</td><td>v17</td><td><span class="tier t-i">Amber</span></td></tr>
+        </table>
+        <div style="display:flex;gap:6px;padding:8px 10px"><span class="btn ghost" style="padding:4px 9px">Push rules v19</span><span class="btn" style="padding:4px 9px;background:#3A2B1C;color:#F5C26B">Amber lock</span><span class="btn" style="padding:4px 9px;background:#3A1C1E;color:#FF8A8E">Wipe</span></div>
+      </div>
+    </div>
+    <div>
+      <h3>Design tokens</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px">
+        <div class="swatch"><i style="background:#070F0D"></i><div><b>Night</b><br><span class="muted small">page #070F0D</span></div></div>
+        <div class="swatch"><i style="background:#15211E"></i><div><b>Card</b><br><span class="muted small">#15211E</span></div></div>
+        <div class="swatch"><i style="background:var(--grad)"></i><div><b>Aura ring</b><br><span class="muted small">voice + brand only</span></div></div>
+        <div class="swatch"><i style="background:#35CFC8"></i><div><b>Action</b><br><span class="muted small">buttons #35CFC8</span></div></div>
+      </div>
+      <p class="small" style="margin-top:7px"><b>Modes:</b> Drive <span style="color:#E9A23B">■</span> Office <span style="color:#438CCB">■</span> Family <span style="color:#F078AD">■</span> Sleep <span style="color:#8974E8">■</span> Busy <span style="color:#EF5350">■</span> Free <span style="color:#35CFC8">■</span><br>
+      <b>Tiers:</b> Critical <span style="color:var(--crit)">■</span> Inform <span style="color:var(--inf)">■</span> Auto <span style="color:var(--auto)">■</span> Block <span style="color:var(--blk)">■</span></p>
+      <p class="small"><b>Type:</b> system font. Title 22, card title 13, body 13, label 10 caps. <b>Radius:</b> card 20, tile 14, button 12. Add these as <code>--ds-mode-*</code> and <code>--ds-tier-*</code> in design-system.css.</p>
+    </div>
+  </div>
+
+  <h2>Five design rules</h2>
+  <div class="grid2" style="font-size:9pt;gap:4px 16px">
+    <div><b>1. Show before doing.</b> Every voice action opens a result card with Undo. Nothing changes silently.</div>
+    <div><b>2. One colour, one meaning.</b> Mode and tier colours never get used for decoration.</div>
+    <div><b>3. Voice first, screen second.</b> Every screen must make sense when read aloud by TTS.</div>
+    <div><b>4. Explain every permission.</b> Onboarding shows why, what AURA will never do, and how to turn it off.</div>
+    <div style="grid-column:span 2"><b>5. Honest copy.</b> Say "encrypted on your phone" and show the ledger. Never write "cannot be hacked" or "100% offline" while a server call exists.</div>
+  </div>
+  <div class="foot"><span>AURA build plan</span><span>7</span></div>
+</section>
+
+<!-- ============ 8. WORKING TOGETHER ============ -->
+<section class="page">
+  <div class="kicker">06 · Working together</div>
+  <h1>Contracts, rules and risks</h1>
+  <p class="lead">Three people stay unblocked if the hand-offs are written down on day one. These are the only three contracts you need.</p>
+
+  <div class="grid3" style="margin-top:6px">
+    <div class="card">
+      <h3 style="color:var(--an)">C → B · Native bridge</h3>
+      <p class="small" style="font-family:Consolas,monospace;line-height:1.5">setMode(modeConfig)<br>getActiveMode()<br>setFocusTier(apps, tier, until)<br>setContactTier(id, tier)<br>getCallLog(today)<br>getHeldNotifications()<br>speak(text) · listen()<br>on('action', cb)</p>
+      <p class="small muted">B uses a web fallback with fake data until C's version runs on a phone.</p>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--be)">A → B/C · Server API</h3>
+      <p class="small" style="font-family:Consolas,monospace;line-height:1.5">POST /v1/devices<br>POST /v1/heartbeat<br>GET  /v1/rules?since=<br>POST /v1/summarize<br>POST /v1/draft  (W2)<br>PUT  /v1/mailbox/… (backup)<br>GET  /admin/devices (W2)</p>
+      <p class="small muted">Write it as an OpenAPI file first (FastAPI generates it).</p>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--fe)">Shared · Data shapes</h3>
+      <p class="small" style="font-family:Consolas,monospace;line-height:1.5">ModeConfig { id, apps, focusTier,<br>&nbsp; callPolicy, notifPolicy, tone }<br>ContactTier = critical|inform|<br>&nbsp; auto|block<br>ActionLog { at, kind, detail, undo }<br>Rule { id, version, type, value }</p>
+      <p class="small muted">Lives in <code>app/src/types.ts</code>. Change it only through a PR all three approve.</p>
+    </div>
+  </div>
+
+  <h2>Team rhythm (keep it light)</h2>
+  <table>
+    <tr><td style="width:24%"><b>Daily, 10 min</b></td><td>Yesterday, today, blocked? Done in the group chat.</td></tr>
+    <tr><td><b>Branches</b></td><td><code>be/…</code>, <code>fe/…</code>, <code>an/…</code> → pull request → one review → merge to <code>main</code>. CI (already set up) must be green.</td></tr>
+    <tr><td><b>Friday</b></td><td>Install <code>main</code> on one real Android phone and run the demo script for that week. Fix what breaks first.</td></tr>
+    <tr><td><b>Board</b></td><td>Replace <code>docs/TEAM_TASKS.md</code> with the checklists on pages 4 and 5, or copy them into GitHub Issues with labels W1 / W2 and be / fe / an.</td></tr>
+  </table>
+
+  <h2>Risks to know early</h2>
+  <table>
+    <tr><th style="width:28%">Risk</th><th>What to do</th></tr>
+    <tr><td>Play Store and <b>AccessibilityService</b></td><td>Google reviews this strictly. Write the in-app disclosure screen in Work 1 (B) and keep one clear purpose: focus and automation the user asked for.</td></tr>
+    <tr><td><b>Call screening role</b></td><td>Only one app holds it; Android 10+. C tests on 2 phone brands (Pixel + Xiaomi/Samsung).</td></tr>
+    <tr><td><b>Battery</b> (listener, heartbeat, wake word)</td><td>Heartbeat every 15 min when idle; wake word opt-in; measure in the Friday test.</td></tr>
+    <tr><td><b>Mixed messages</b> across the docs</td><td>The blueprint says "zero cloud, Gemma"; the tech deck says GPT-4o, LangChain, ChromaDB. The repo uses a server LLM proxy. Use this plan's line: rules + server LLM with names removed, shown in the ledger. On-device later.</td></tr>
+    <tr><td>SMS / banking apps</td><td>Never request SMS permissions; keep banking and payment apps on a hard deny-list in the rules. (Matches "The Wall".)</td></tr>
+  </table>
+
+  <div class="done" style="margin-top:12px"><b>Start tomorrow:</b> A renames the server and writes the OpenAPI file · B builds the new Home + Modes screens on fake data · C extends <code>parse.ts</code> with the mode intents and gets an AccessibilityService printing app launches on a real phone.</div>
+  <div class="foot"><span>AURA build plan</span><span>8</span></div>
+</section>
+
+</body>
+</html>

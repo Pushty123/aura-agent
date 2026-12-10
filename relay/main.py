@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import db
 from auth import router as auth_router
 from llm import router as llm_router
+from mother import router as mother_router
 from voice import router as voice_router
 
 DB_PATH = os.environ.get("AURA_RELAY_DB", "relay.db")
@@ -21,7 +22,7 @@ MAX_BLOB = 256 * 1024  # bytes per blob
 MAX_BLOBS_PER_MAILBOX = 5000
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 
-app = FastAPI(title="AURA relay and accounts", version="0.2.0")
+app = FastAPI(title="AURA relay and accounts", version="0.3.0")
 app.add_middleware(
     CORSMiddleware,
     # The app (Android), local dev servers, the shared GitHub Pages link, plus any extra
@@ -42,6 +43,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(llm_router)
 app.include_router(voice_router)
+app.include_router(mother_router)
 
 
 def conn():

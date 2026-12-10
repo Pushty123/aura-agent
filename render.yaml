@@ -19,6 +19,9 @@ services:
           property: connectionString
       - key: AURA_SECRET
         generateValue: true
+      # Founder/admin routes (/admin/...). Render makes a random value; copy it from the dashboard.
+      - key: AURA_ADMIN_TOKEN
+        generateValue: true
       # No email server yet: the 6-digit sign-up code is shown on screen instead.
       - key: AURA_DEV_MODE
         value: "1"

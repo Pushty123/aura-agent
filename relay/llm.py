@@ -150,3 +150,64 @@ def chat(body: ChatIn, authorization: str | None = Header(default=None)):
     if not reply:
         raise HTTPException(502, "The smart reply service sent an empty answer. Please try again.")
     return {"reply": reply, "model": model}
+
+
+# ---------- summaries: notification digest and morning briefing ----------
+
+SUMMARY_PROMPTS = {
+    "notifications": (
+        "You are AURA, a phone assistant. Summarise the person's held notifications in at most 3 short sentences. "
+        "Say what matters first (deadlines, people waiting for a reply), then group the rest by app with counts. "
+        "Say 'nothing urgent' if nothing needs action. Use ONLY the ITEMS below; never invent anything."
+    ),
+    "briefing": (
+        "You are AURA, a phone assistant giving a spoken morning briefing. In under 80 words, cover the day's "
+        "events with times, anything due, the weather and the commute, then end with one short friendly line. "
+        "It will be read aloud: no lists, no markdown, no emoji. Use ONLY the ITEMS below; never invent anything."
+    ),
+}
+TONES = {
+    "casual": "Sound casual and friendly, like a close friend.",
+    "formal": "Sound polite and professional.",
+    "short": "Be as brief as possible.",
+}
+
+
+class SummaryItem(BaseModel):
+    source: str = Field(min_length=1, max_length=40)  # app name, or calendar / weather / tasks / commute
+    text: str = Field(min_length=1, max_length=300)
+
+
+class SummaryIn(BaseModel):
+    kind: str = Field(pattern="^(notifications|briefing)$")
+    items: list[SummaryItem] = Field(min_length=1, max_length=60)
+    tone: str = Field(default="casual", pattern="^(casual|formal|short)$")
+
+
+def fallback_summary(kind: str, items: list[SummaryItem]) -> str:
+    """No AI configured or the provider failed: a plain, honest summary."""
+    if kind == "briefing":
+        return " ".join(f"{i.source.capitalize()}: {i.text.rstrip('.')}." for i in items[:8])
+    counts: dict[str, int] = {}
+    for i in items:
+        counts[i.source] = counts.get(i.source, 0) + 1
+    parts = ", ".join(f"{n} from {src}" for src, n in sorted(counts.items(), key=lambda kv: -kv[1]))
+    total = len(items)
+    return f"{total} notification{'s' if total != 1 else ''}: {parts}."
+
+
+@router.post("/summarize")
+def summarize(body: SummaryIn, authorization: str | None = Header(default=None)):
+    email = current_email(authorization)
+    if not configured():
+        return {"summary": fallback_summary(body.kind, body.items), "model": "rules"}
+    check_rate(email)
+    system = f"{SUMMARY_PROMPTS[body.kind]} {TONES[body.tone]}"
+    listing = "\n".join(f"- [{scrub(i.source)}] {scrub(i.text)}" for i in body.items)
+    try:
+        reply, model = call_provider(system, [{"role": "user", "content": f"ITEMS:\n{listing}"}])
+    except HTTPException:
+        reply, model = "", "rules"
+    if not reply:
+        return {"summary": fallback_summary(body.kind, body.items), "model": "rules"}
+    return {"summary": reply, "model": model}
