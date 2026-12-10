@@ -1,5 +1,28 @@
 # UI wireframes
 
+## AURA Home — **DEMO**
+
+The home screen reads the profile name, current bridge mode, next-up fallback, and
+local network ledger. On web, call and notification status use sample bridge data.
+The voice button delegates to its caller; native voice sheet integration is planned.
+
+```
+Tuesday, 10 Dec
+Hey <first name>
+[● Office mode · until 5 PM]
+
+             ( voice orb )
+          Tap or say "Aura…"
+
+NEXT UP
+DBMS · 10:00 · leave 9:35
+
+[Focus                 ][Calls                   ]
+[Tier 2 · 3 apps locked][4 held · Mom gets through]
+[Notifications         ][Privacy                 ]
+[14 · batched till 12  ][0 B sent today          ]
+```
+
 ```
 Unlock                     Today                         Check-in
 +----------------------+   +------------------------+    +------------------------+

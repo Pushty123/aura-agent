@@ -4,6 +4,8 @@
 React UI ──► vault.ts ──► WebCrypto (PBKDF2 → HKDF → AES-GCM) ──► IndexedDB (Dexie): ciphertext only
    │             └─► audit log (hash chain) · consent flags (plaintext, no health data)
    ├─► insights/ (stats → detectors → engine → ranked top 3)
+   ├─► aura/auraBridge.ts ──► Capacitor plugin `AuraNative` (Android) or in-memory DEMO fallback
+   │                          └─► aura/actionLog.ts ──► encrypted vault records when unlocked
    ├─► native/bridge.ts ──► Capacitor plugin `AuraNative` (Android) or web fallback
    └─► lib/ledger.ts (ledgerFetch) ──► optional relay (FastAPI, ciphertext blobs)
 ```
@@ -13,6 +15,12 @@ Key rules
 2. Every network call goes through `ledgerFetch` so the UI can show what left the device.
 3. Insights must carry evidence (n, effect, p-value) and a confidence label; below the minimum sample they return `notEnoughData`.
 4. Native actions (alarm, calendar) always require an explicit Confirm tap.
+
+The shared AURA mode and contact contract plus the web bridge fallback are **DEMO**.
+The Android `AuraNative` plugin does not yet implement these mode, focus, contact,
+call-log, notification, or voice methods. `AuraHome` is also **DEMO**: its mode,
+call, notification, and next-calendar-item values come from the in-memory bridge
+fallback until the native contract is implemented.
 
 Record ids are `kind:key` (e.g. `day:2026-11-24`). The id is the AES-GCM AAD, so a ciphertext cannot be moved to another id.
 

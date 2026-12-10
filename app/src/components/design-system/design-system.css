@@ -7,6 +7,7 @@
   --ds-muted: #a4aea7;
   --ds-border: #3a443d;
   --ds-primary: #64d5a4;
+  --ds-aura-ring: linear-gradient(135deg, #35cfc8, #438ccb, #8974e8);
   --ds-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.22);
   --ds-radius-card: 20px;
   --ds-radius-tile: 14px;
@@ -40,6 +41,7 @@
   --ds-muted: #647168;
   --ds-border: #e2e9e4;
   --ds-primary: #176b4a;
+  --ds-aura-ring: linear-gradient(135deg, #0ea5a0, #2b72b8, #6d5bd0);
   --ds-shadow-card: 0 8px 24px rgba(34, 58, 44, 0.08);
   --ds-heart: #d92f46;
   --ds-exercise: #b84d00;
@@ -66,6 +68,179 @@
   background: var(--ds-page);
   color: var(--ds-text);
   font-family: var(--ds-font-body);
+}
+
+.aura-home {
+  display: grid;
+  width: min(100%, 560px);
+  gap: 20px;
+  margin: 0 auto;
+  padding: max(24px, env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+  color: var(--ds-text);
+  font-family: var(--ds-font-body);
+}
+
+.aura-home-greeting {
+  display: grid;
+  gap: 3px;
+}
+
+.aura-home-date {
+  color: var(--ds-muted);
+  font-size: 0.9rem;
+}
+
+.aura-home-greeting h1 {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 2.7rem);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+
+.aura-home-mode {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 9px;
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 1px solid var(--ds-border);
+  border-radius: 999px;
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.aura-home-mode-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.aura-home-mode-dot--drive { background: var(--ds-water); }
+.aura-home-mode-dot--office { background: var(--ds-goal-study); }
+.aura-home-mode-dot--family { background: var(--ds-heart); }
+.aura-home-mode-dot--sleep { background: var(--ds-sleep); }
+.aura-home-mode-dot--busy { background: var(--ds-exercise); }
+.aura-home-mode-dot--free { background: var(--ds-balance); }
+
+.aura-home-voice {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.aura-home-orb {
+  display: grid;
+  width: clamp(148px, 42vw, 190px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 5px solid transparent;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--ds-card), var(--ds-card)) padding-box,
+    var(--ds-aura-ring) border-box;
+  color: var(--ds-primary);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--ds-primary) 20%, transparent);
+  cursor: pointer;
+  animation: aura-home-pulse 3.2s ease-in-out infinite;
+}
+
+.aura-home-orb:hover {
+  box-shadow: 0 0 42px color-mix(in srgb, var(--ds-primary) 34%, transparent);
+}
+
+.aura-home-voice p {
+  margin: 0;
+  color: var(--ds-muted);
+  font-size: 0.9rem;
+}
+
+.aura-home-next {
+  padding: 15px 17px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-card);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.aura-home-next h2 {
+  margin: 0 0 5px;
+  color: var(--ds-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.aura-home-next p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.aura-home-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.aura-home-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 104px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 12px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-tile);
+  background: var(--ds-card);
+  color: var(--ds-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.aura-home-tile > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.aura-home-tile-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  color: var(--ds-text);
+}
+
+.aura-home-tile-copy strong {
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.aura-home-tile-copy > span {
+  color: var(--ds-muted);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.aura-home-error {
+  margin: 0;
+  color: var(--ds-heart);
+  font-size: 0.85rem;
+}
+
+@keyframes aura-home-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-home-orb {
+    animation: none;
+  }
 }
 
 .ds-screen-header {
