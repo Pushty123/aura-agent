@@ -15,6 +15,7 @@ import db
 from auth import router as auth_router
 from llm import router as llm_router
 from mother import router as mother_router
+from stats import router as stats_router
 from voice import router as voice_router
 
 DB_PATH = os.environ.get("AURA_RELAY_DB", "relay.db")
@@ -44,6 +45,7 @@ app.include_router(auth_router)
 app.include_router(llm_router)
 app.include_router(voice_router)
 app.include_router(mother_router)
+app.include_router(stats_router)
 
 
 def conn():

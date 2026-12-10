@@ -3,6 +3,7 @@ import tempfile
 
 os.environ["AURA_RELAY_DB"] = os.path.join(tempfile.mkdtemp(), "mother.db")
 os.environ["AURA_DEV_MODE"] = "1"
+os.environ["AURA_MAX_DEVICES"] = "100"  # many tests register phones under one test account
 for k in ("AURA_LLM_KEY", "AURA_LLM_PROVIDER", "SMTP_HOST", "AURA_ADMIN_TOKEN"):
     os.environ.pop(k, None)
 
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import auth  # noqa: E402
 import llm  # noqa: E402
+import mother  # noqa: E402
 from main import app  # noqa: E402
 
 c = TestClient(app)
@@ -163,7 +165,7 @@ def test_admin_sees_devices_without_owner_and_can_lock_and_clear(monkeypatch):
     assert beat("dev-admin-view-00001", email="carol@x.com").json()["state"] == "amber"
     assert c.post(url, json={"state": "trusted"}, headers=adm()).status_code == 200
     assert beat("dev-admin-view-00001", email="carol@x.com").json()["state"] == "trusted"
-    assert c.post(url, json={"state": "black"}, headers=adm()).status_code == 422
+    assert c.post(url, json={"state": "purple"}, headers=adm()).status_code == 422
     assert c.post("/admin/devices/dev-does-not-exist-01/state", json={"state": "amber"}, headers=adm()).status_code == 404
 
 
@@ -225,3 +227,94 @@ def test_summarize_validates_input():
     assert c.post("/v1/summarize", json={"kind": "notifications", "items": []}, headers=hdr()).status_code == 422
     too_many = {"kind": "notifications", "items": [{"source": "x", "text": "y"}] * 61}
     assert c.post("/v1/summarize", json=too_many, headers=hdr()).status_code == 422
+
+
+# ---------- kill switch ----------
+
+
+def _age_state(dev, seconds):
+    """Pretend the device entered its current state `seconds` ago."""
+    with mother.conn() as db:
+        db.execute("UPDATE devices SET state_since=state_since-? WHERE device_id=?", (seconds, dev))
+
+
+def test_amber_escalates_to_red_when_not_cleared(monkeypatch):
+    monkeypatch.setenv("AURA_AMBER_ESCALATE_SECONDS", "600")
+    register("dev-escalate-0000001")
+    c.post("/v1/devices/dev-escalate-0000001/lock", headers=hdr())
+    _age_state("dev-escalate-0000001", 599)
+    assert beat("dev-escalate-0000001").json()["state"] == "amber"
+    _age_state("dev-escalate-0000001", 2)
+    assert beat("dev-escalate-0000001").json()["state"] == "red"
+
+
+def test_escalation_can_be_switched_off(monkeypatch):
+    monkeypatch.setenv("AURA_AMBER_ESCALATE_SECONDS", "0")
+    register("dev-no-escalate-00001")
+    c.post("/v1/devices/dev-no-escalate-00001/lock", headers=hdr())
+    _age_state("dev-no-escalate-00001", 99999)
+    assert beat("dev-no-escalate-00001").json()["state"] == "amber"
+
+
+def test_failed_integrity_check_goes_amber():
+    register("dev-rooted-phone-0001")
+    r = beat("dev-rooted-phone-0001", status={"integrity_ok": False}).json()
+    assert r["state"] == "amber" and r["wipe"] is False
+
+
+def test_red_device_cannot_escape_by_deleting_or_reregistering(monkeypatch):
+    monkeypatch.setenv("AURA_ADMIN_TOKEN", ADMIN)
+    register("dev-red-aaaaaaaaaaaa1")
+    c.post("/admin/devices/dev-red-aaaaaaaaaaaa1/state", json={"state": "red"}, headers=adm())
+    assert c.delete("/v1/devices/dev-red-aaaaaaaaaaaa1", headers=hdr()).status_code == 403
+    assert register("dev-red-aaaaaaaaaaaa1").json()["state"] == "red"
+    # Owner lock does not lower the level.
+    assert c.post("/v1/devices/dev-red-aaaaaaaaaaaa1/lock", headers=hdr()).json()["state"] == "red"
+    assert c.post("/admin/devices/dev-red-aaaaaaaaaaaa1/state", json={"state": "trusted"}, headers=adm()).status_code == 200
+    assert beat("dev-red-aaaaaaaaaaaa1").json()["state"] == "trusted"
+
+
+def test_owner_wipe_flow(monkeypatch):
+    monkeypatch.setenv("AURA_ADMIN_TOKEN", ADMIN)
+    register("dev-stolen-phone-0001")
+    url = "/v1/devices/dev-stolen-phone-0001"
+    assert c.post(url + "/wiped", headers=hdr()).status_code == 409  # nobody asked it to wipe
+    assert c.post(url + "/wipe", json={}, headers=hdr()).status_code == 422
+    assert c.post(url + "/wipe", json={"confirm": "WIPE"}, headers=hdr()).json()["state"] == "black"
+    hb = beat("dev-stolen-phone-0001").json()
+    assert hb["state"] == "black" and hb["wipe"] is True
+    # A wipe cannot be taken back, even by an admin.
+    assert c.post("/admin/devices/dev-stolen-phone-0001/state", json={"state": "trusted"}, headers=adm()).status_code == 409
+    assert c.post(url + "/wiped", headers=hdr()).json() == {"device_id": "dev-stolen-phone-0001", "wiped": True}
+    assert beat("dev-stolen-phone-0001").status_code == 404
+    events = c.get("/admin/events", headers=adm()).json()["events"]
+    mine = [(e["from"], e["to"], e["by"]) for e in events if e["device_id"] == "dev-stolen-phone-0001"]
+    assert ("trusted", "black", "owner") in mine and ("black", "wiped", "device") in mine
+
+
+def test_fast_heartbeats_are_answered_but_not_stored(monkeypatch):
+    monkeypatch.setenv("AURA_ADMIN_TOKEN", ADMIN)
+    register("dev-fast-beats-000001")
+    for _ in range(5):
+        assert beat("dev-fast-beats-000001").status_code == 200
+    d = next(x for x in c.get("/admin/devices", headers=adm()).json()["devices"] if x["device_id"] == "dev-fast-beats-000001")
+    assert d["beats"] == 1
+
+
+# ---------- rules audit ----------
+
+
+def test_rule_changes_are_audited(monkeypatch):
+    monkeypatch.setenv("AURA_ADMIN_TOKEN", ADMIN)
+    h = {**adm(), "X-Admin-Name": "Pushty"}
+    c.put("/admin/rules/soft.audit_test", json={"type": "soft", "value": 1}, headers=h)
+    c.put("/admin/rules/soft.audit_test", json={"type": "soft", "value": 2}, headers=h)
+    c.delete("/admin/rules/soft.audit_test", headers=adm())
+    changes = [x for x in c.get("/admin/rules/audit", headers=adm()).json()["changes"] if x["rule_id"] == "soft.audit_test"]
+    assert [(x["action"], x["from"], x["to"], x["actor"]) for x in changes] == [
+        ("delete", 2, None, "admin"),
+        ("update", 1, 2, "Pushty"),
+        ("create", None, 1, "Pushty"),
+    ]
+    bad = {**adm(), "X-Admin-Name": "<script>"}
+    assert c.put("/admin/rules/soft.audit_test", json={"type": "soft", "value": 3}, headers=bad).status_code == 400

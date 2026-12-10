@@ -211,3 +211,105 @@ def summarize(body: SummaryIn, authorization: str | None = Header(default=None))
     if not reply:
         return {"summary": fallback_summary(body.kind, body.items), "model": "rules"}
     return {"summary": reply, "model": model}
+
+
+# ---------- drafts: email and message writer (Work 2) ----------
+
+GUARDRAIL_TEXT = {
+    "no_impersonation": "Write only as the user. Never pretend to be any other real person or organisation.",
+    "no_medical_diagnosis": "Never diagnose or give medical treatment advice.",
+    "no_legal_advice": "Never give legal advice.",
+    "no_offensive_content": "Never write insults, threats, harassment or hateful content; if asked, write a calm, polite version instead.",
+}
+
+DRAFT_PROMPT = (
+    "You are AURA's writing helper. You draft ONE {channel} that the user will review before sending; "
+    "you never send anything and never say that it was sent. The recipient is the user's {recipient}.\n"
+    "Match the user's style:\n{style}\n"
+    "Rules:\n{rules}\n"
+    "- Write only the message itself: no notes, no options, no markdown.\n"
+    "{format}"
+)
+EMAIL_FORMAT = "- Start with one line 'SUBJECT: <short subject>', then a blank line, then the email body."
+MESSAGE_FORMAT = "- Write it like a chat message: short, no subject line."
+
+
+class StyleProfile(BaseModel):
+    """Numbers and short markers that describe how the user writes. Never message text."""
+
+    model_config = {"extra": "forbid"}
+    avg_sentence_words: float = Field(default=12, ge=1, le=60)
+    formality: float = Field(default=0.5, ge=0, le=1)  # 0 casual, 1 formal
+    emoji_rate: float = Field(default=0, ge=0, le=1)  # emoji per sentence, capped
+    brevity: str = Field(default="medium", pattern="^(short|medium|long)$")
+    language: str = Field(default="en", pattern="^(en|hinglish)$")
+    greeting: str | None = Field(default=None, max_length=20, pattern=r"^[A-Za-z ,!.']{1,20}$")
+    signoff: str | None = Field(default=None, max_length=20, pattern=r"^[A-Za-z ,!.']{1,20}$")
+
+
+class DraftIn(BaseModel):
+    instruction: str = Field(min_length=3, max_length=500)
+    channel: str = Field(default="email", pattern="^(email|message)$")
+    recipient: str = Field(default="other", pattern="^(professor|work|friend|family|other)$")
+    style: StyleProfile = Field(default_factory=StyleProfile)
+    sender_name: str | None = Field(default=None, max_length=40)
+
+
+def describe_style(s: StyleProfile) -> str:
+    tone = "formal" if s.formality >= 0.66 else "casual" if s.formality <= 0.33 else "friendly but polite"
+    lines = [
+        f"- Tone: {tone}. Length: {s.brevity}. Sentences of about {round(s.avg_sentence_words)} words.",
+        "- Emoji: " + ("none." if s.emoji_rate < 0.05 else "sometimes, like the user does." if s.emoji_rate < 0.5 else "often."),
+    ]
+    if s.language == "hinglish":
+        lines.append("- Write in Hinglish (Hindi words in Latin letters mixed with English), as the user does.")
+    if s.greeting:
+        lines.append(f"- The user usually opens with: {s.greeting}")
+    if s.signoff:
+        lines.append(f"- The user usually signs off with: {s.signoff}")
+    return "\n".join(lines)
+
+
+def current_guardrails() -> list[str]:
+    """The ai.guardrails rule from the Mother, so the admin can change it without a release."""
+    ids = list(GUARDRAIL_TEXT)
+    try:
+        with conn() as c:
+            row = c.execute("SELECT value FROM rules WHERE id='ai.guardrails' AND deleted=0").fetchone()
+        if row:
+            import json
+
+            ids = [str(x) for x in json.loads(row[0])]
+    except Exception:
+        pass  # rules table not created yet: fall back to the built-in list
+    return [GUARDRAIL_TEXT.get(i, i.replace("_", " ").capitalize() + ".") for i in ids]
+
+
+def split_subject(text: str) -> tuple[str | None, str]:
+    m = re.match(r"\s*SUBJECT:\s*(.+?)\s*\n+(.*)", text, re.S | re.I)
+    if not m:
+        return None, text.strip()
+    return m.group(1).strip(), m.group(2).strip()
+
+
+@router.post("/draft")
+def draft(body: DraftIn, authorization: str | None = Header(default=None)):
+    email = current_email(authorization)
+    if not configured():
+        raise HTTPException(503, "Drafting needs the AI to be set up on this server.")
+    check_rate(email)
+    rules = "\n".join(f"- {g}" for g in current_guardrails())
+    if body.sender_name:
+        rules += f"\n- The user's name is {scrub(body.sender_name)}."
+    system = DRAFT_PROMPT.format(
+        channel="email" if body.channel == "email" else "chat message",
+        recipient={"other": "contact"}.get(body.recipient, body.recipient),
+        style=describe_style(body.style),
+        rules=rules,
+        format=EMAIL_FORMAT if body.channel == "email" else MESSAGE_FORMAT,
+    )
+    reply, model = call_provider(system, [{"role": "user", "content": scrub(body.instruction)}])
+    if not reply:
+        raise HTTPException(502, "The writing service sent an empty draft. Please try again.")
+    subject, text = split_subject(reply) if body.channel == "email" else (None, reply.strip())
+    return {"subject": subject, "body": text, "model": model, "needs_approval": True}
