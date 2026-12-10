@@ -128,7 +128,6 @@ function fallbackPreview(
       rows: ['End the active mode', 'Unlock focused apps', 'Restore calls and notifications'],
       confirmation: 'AURA mode and focus have been stopped.',
       action: { type: 'stop' },
-      immediate: true,
     };
   }
 

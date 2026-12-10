@@ -4,7 +4,9 @@
 
 The home screen reads the profile name, current bridge mode, next-up fallback, and
 local network ledger. On web, call and notification status use sample bridge data.
-The Home voice orb opens a voice sheet with a typed web fallback and a review card.
+The Home voice orb opens a glass voice sheet with a typed web fallback and a review
+card. Every recognized action, including "Aura stop", waits for Start; completing
+it closes the sheet, adds an undoable action log entry, and shows a Toast Undo action.
 Mode/focus enforcement remains **DEMO** until the Android bridge implements it.
 
 ```
