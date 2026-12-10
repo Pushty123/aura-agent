@@ -3,20 +3,38 @@
   --ds-page: transparent;
   --ds-card: rgba(21, 33, 30, 0.62);
   --ds-card-raised: rgba(21, 33, 30, 0.62);
+  --ds-aura-page: #070f0d;
+  --ds-aura-card: #15211e;
   --ds-text: #f3f6f3;
   --ds-muted: #a4aea7;
   --ds-border: #3a443d;
   --ds-primary: #64d5a4;
   --ds-action: #35cfc8;
-  --ds-aura-ring: linear-gradient(135deg, #35cfc8, #438ccb, #8974e8);
+  --ds-action-foreground: #071311;
+  --ds-aura-ring: linear-gradient(135deg, #35cfc8, #4f7cff, #9b6bff);
+  --ds-mode-drive: #35cfc8;
+  --ds-mode-office: #7ea2ff;
+  --ds-mode-family: #ff85bd;
+  --ds-mode-sleep: #c29bff;
+  --ds-mode-busy: #ffd166;
+  --ds-mode-free: #78e3a5;
+  --ds-tier-critical: #ff7373;
+  --ds-tier-inform: #79a8ff;
+  --ds-tier-auto: #c29bff;
+  --ds-tier-block: #c3cbc6;
   --ds-shadow-card: 0 8px 24px rgba(0, 0, 0, 0.22);
   --ds-radius-card: 20px;
   --ds-radius-tile: 14px;
+  --ds-radius-button: 12px;
+  --ds-type-title: 22px;
+  --ds-type-card-title: 13px;
+  --ds-type-body: 13px;
+  --ds-type-label: 10px;
   --ds-space-1: 8px;
   --ds-space-2: 16px;
   --ds-space-3: 24px;
   --ds-font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --ds-font-title: clamp(2rem, 8vw, 2.7rem);
+  --ds-font-title: var(--ds-type-title);
   --ds-heart: #ff6574;
   --ds-exercise: #ff9a4a;
   --ds-pressure: #6ea8ff;
@@ -38,13 +56,32 @@
   --ds-page: transparent;
   --ds-card: rgba(255, 255, 255, 0.7);
   --ds-card-raised: rgba(255, 255, 255, 0.7);
+  --ds-aura-page: #f3f7f6;
+  --ds-aura-card: #ffffff;
   --ds-text: #17211b;
   --ds-muted: #647168;
   --ds-border: #e2e9e4;
   --ds-primary: #176b4a;
   --ds-action: #087c77;
-  --ds-aura-ring: linear-gradient(135deg, #0ea5a0, #2b72b8, #6d5bd0);
+  --ds-action-foreground: #ffffff;
+  --ds-aura-ring: linear-gradient(135deg, #35cfc8, #4f7cff, #9b6bff);
+  --ds-mode-drive: #006a65;
+  --ds-mode-office: #315bb5;
+  --ds-mode-family: #a12b62;
+  --ds-mode-sleep: #6039a6;
+  --ds-mode-busy: #805500;
+  --ds-mode-free: #176b3a;
+  --ds-tier-critical: #b4232d;
+  --ds-tier-inform: #2058a8;
+  --ds-tier-auto: #6039a6;
+  --ds-tier-block: #515b55;
   --ds-shadow-card: 0 8px 24px rgba(34, 58, 44, 0.08);
+  --ds-radius-button: 12px;
+  --ds-type-title: 22px;
+  --ds-type-card-title: 13px;
+  --ds-type-body: 13px;
+  --ds-type-label: 10px;
+  --ds-font-title: var(--ds-type-title);
   --ds-heart: #c01839;
   --ds-exercise: #b84d00;
   --ds-pressure: #2463ad;
@@ -123,12 +160,48 @@
   border-radius: 50%;
 }
 
-.aura-home-mode-dot--drive { background: var(--ds-water); }
-.aura-home-mode-dot--office { background: var(--ds-goal-study); }
-.aura-home-mode-dot--family { background: var(--ds-heart); }
-.aura-home-mode-dot--sleep { background: var(--ds-sleep); }
-.aura-home-mode-dot--busy { background: var(--ds-exercise); }
-.aura-home-mode-dot--free { background: var(--ds-balance); }
+.aura-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--ds-border);
+  border-radius: 999px;
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font-size: var(--ds-type-body);
+}
+
+.aura-btn {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-button);
+  background: var(--ds-action);
+  color: var(--ds-action-foreground);
+  font: inherit;
+  font-size: var(--ds-type-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aura-btn--ghost {
+  border-color: var(--ds-border);
+  background: transparent;
+  color: var(--ds-text);
+}
+
+.aura-label {
+  color: var(--ds-muted);
+  font-size: var(--ds-type-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 
 .aura-home-voice {
   display: grid;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bell, Focus, Mic, Phone, ShieldCheck } from 'lucide-react';
 import { useMe } from '../avatar/AvatarContext';
 import { subscribe as subscribeActions } from '../aura/actionLog';
+import { modeColor } from '../aura/colors';
 import {
   getActiveMode,
   getCallLog,
@@ -152,7 +153,7 @@ export function AuraHome({ onOpenVoice, onNavigate }: AuraHomeProps) {
         aria-label={`Current mode: ${home.mode.name} mode, until ${formatUntil(home.mode.until)}. Open Modes tab.`}
         onClick={() => onNavigate('modes')}
       >
-        <span className={`aura-home-mode-dot aura-home-mode-dot--${home.mode.id}`} aria-hidden="true" />
+        <span className="aura-home-mode-dot" style={{ backgroundColor: modeColor(home.mode.id) }} aria-hidden="true" />
         <span>{home.mode.name} mode · until {formatUntil(home.mode.until)}</span>
       </button>
 

@@ -1283,6 +1283,10 @@ p {
 .aura-mode-card-details { display: grid; gap: 8px; color: var(--aura-muted); font-size: 0.82rem; text-transform: capitalize; }
 .aura-mode-card-details > span { display: flex; align-items: center; gap: 7px; }
 .aura-activity-grid, .aura-privacy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.aura-segmented-control { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--aura-border); border-radius: 14px; background: var(--aura-surface-2); }
+.aura-segmented-control button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--aura-muted); font: inherit; font-size: 0.86rem; font-weight: 650; cursor: pointer; }
+.aura-segmented-control button.active { background: var(--aura-surface); color: var(--aura-text); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.16); }
+.aura-activity-panel { min-width: 0; }
 .aura-activity-section { min-width: 0; }
 .aura-activity-section h3, .aura-privacy-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 1rem; }
 .aura-activity-section > p { margin: 8px 0 0; }

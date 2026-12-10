@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Mic, X } from 'lucide-react';
 import { get as getActions, undo } from '../aura/actionLog';
-import { MODE_COLORS } from '../aura/colors';
+import { modeColor } from '../aura/colors';
 import {
   getActiveMode,
   listen,
@@ -309,7 +309,7 @@ export function VoiceSheet({
                 {preview.action.type === 'mode' && (
                   <span
                     className="voice-preview-mode-dot"
-                    style={{ backgroundColor: MODE_COLORS[preview.action.mode.id] }}
+                    style={{ backgroundColor: modeColor(preview.action.mode.id) }}
                     aria-hidden="true"
                   />
                 )}

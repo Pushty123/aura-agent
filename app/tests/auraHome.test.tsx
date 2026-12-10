@@ -12,6 +12,7 @@ describe('AuraHome', () => {
     );
 
     expect(html).toContain('Current mode: Office mode, until 5 PM');
+    expect(html).toContain('background-color:var(--ds-mode-office)');
     expect(html).toContain('Focus. Tier 2 · 3 apps locked.');
     expect(html).toContain('Calls. 4 held · Mom gets through.');
     expect(html).toContain('Notifications. 14 · batched till 12.');
