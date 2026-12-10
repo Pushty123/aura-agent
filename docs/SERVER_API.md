@@ -8,7 +8,7 @@ Run `uvicorn main:app --port 8787` and open http://localhost:8787/docs for the l
 
 | Route | Body | Returns |
 |---|---|---|
-| `POST /v1/devices` | `{device_id, model, app_version, public_key?}` | `{device_id, state, rules_version, heartbeat_seconds}` |
+| `POST /v1/devices` | `{device_id, model, app_version, public_key?, push_token?}` | `{device_id, state, rules_version, heartbeat_seconds}` |
 | `GET /v1/devices` | – | `{devices: [{device_id, model, app_version, state, created, last_seen, rules_version}]}` |
 | `DELETE /v1/devices/{id}` | – | `{deleted}` |
 | `POST /v1/devices/{id}/lock` | – | `{device_id, state}`: owner puts a lost phone in amber; only admin can clear |
@@ -17,6 +17,7 @@ Run `uvicorn main:app --port 8787` and open http://localhost:8787/docs for the l
 
 `device_id`: a random 16–64 character id the app makes once and keeps (e.g. 24 random bytes, base64url).
 Max 5 devices per account (`AURA_MAX_DEVICES`).
+`push_token`: the phone's Firebase Cloud Messaging token. Send it again whenever Firebase gives a new one.
 
 ## Heartbeat
 
@@ -91,7 +92,16 @@ Only call this when the user has switched on "Help improve AURA".
 
 ## Admin (founder dashboard)
 
-Header `X-Admin-Token: <AURA_ADMIN_TOKEN>`. Without that env var, admin is switched off (503).
+Without `AURA_ADMIN_TOKEN`, admin is switched off (503).
+
+**Logging in.** Without `AURA_ADMIN_TOTP_SECRET`, send the raw token as `X-Admin-Token` (fine on a laptop).
+With it set (do this on Render), the raw token is refused. Log in first:
+
+`POST /admin/login` `{name, token, code}` → `{session, expires_in, name}`
+
+`code` is the 6-digit code from Google Authenticator. Each code works once. After 5 wrong tries, login locks for 5 minutes.
+Send the `session` as `X-Admin-Token` for 12 hours. The audit trail uses the session's `name`.
+One-time setup: run `python admin_auth.py setup` in `relay/` and follow what it prints.
 
 | Route | What |
 |---|---|
@@ -103,6 +113,16 @@ Header `X-Admin-Token: <AURA_ADMIN_TOKEN>`. Without that env var, admin is switc
 | `GET /admin/rules/audit` | every rule change: who, when, from, to |
 | `GET /admin/stats?days=7` | anonymous event totals with success rate |
 
-Send `X-Admin-Name: <your name>` with rule and state changes so the audit trail says who did it.
+Without 2FA, send `X-Admin-Name: <your name>` with rule and state changes so the audit trail says who did it.
 
-Not built yet: instant push of kill commands with Firebase Cloud Messaging (today the phone learns on its next heartbeat, within 60 s).
+## Push (Firebase Cloud Messaging)
+
+When `AURA_FCM_SERVICE_ACCOUNT` holds a Firebase service account JSON, the server pushes instantly:
+
+| When | Message (data only, high priority) |
+|---|---|
+| a device's state changes (owner lock, owner wipe, admin) | to that device's `push_token`: `{type: "state", state: "amber" \| "red" \| "black" \| "trusted"}` |
+| a rule is changed or removed | to topic `aura-rules`: `{type: "rules", version: "<n>"}` |
+
+The Android app must subscribe to the `aura-rules` topic and, on a message, call `/v1/heartbeat` or `/v1/rules`.
+Push is only a shortcut: without it, or if Firebase fails, phones still learn everything on their next heartbeat.

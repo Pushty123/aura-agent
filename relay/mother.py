@@ -36,11 +36,12 @@ import re
 import time
 from typing import Any, Literal
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from auth import conn as auth_conn
 from auth import current_email
+import push
 
 router = APIRouter(tags=["mother"])
 
@@ -87,7 +88,7 @@ def conn():
     c.execute(
         "CREATE TABLE IF NOT EXISTS devices ("
         "device_id TEXT PRIMARY KEY, owner TEXT NOT NULL, model TEXT NOT NULL, "
-        "app_version TEXT NOT NULL, public_key TEXT, state TEXT NOT NULL DEFAULT 'trusted', "
+        "app_version TEXT NOT NULL, public_key TEXT, push_token TEXT, state TEXT NOT NULL DEFAULT 'trusted', "
         "state_since REAL, created REAL NOT NULL, last_seen REAL, last_status TEXT, "
         "rules_version INTEGER NOT NULL DEFAULT 0, beats INTEGER NOT NULL DEFAULT 0)"
     )
@@ -144,6 +145,11 @@ def set_state(c, device_id: str, old: str, new: str, by: str) -> None:
     )
 
 
+def push_token_of(c, device_id: str) -> str | None:
+    row = c.execute("SELECT push_token FROM devices WHERE device_id=?", (device_id,)).fetchone()
+    return row[0] if row else None
+
+
 def escalate_if_due(c, device_id: str, state: str, since: float | None) -> str:
     """Amber that nobody cleared in time becomes red (blueprint: Level 1 -> Level 2 after 10 minutes)."""
     limit = int(os.environ.get("AURA_AMBER_ESCALATE_SECONDS", "600"))
@@ -162,6 +168,7 @@ class DeviceIn(BaseModel):
     model: str = Field(min_length=1, max_length=80)
     app_version: str = Field(min_length=1, max_length=32)
     public_key: str | None = Field(default=None, max_length=1024)
+    push_token: str | None = Field(default=None, max_length=4096)  # Firebase Cloud Messaging token
 
 
 @router.post("/v1/devices")
@@ -177,8 +184,9 @@ def register_device(body: DeviceIn, authorization: str | None = Header(default=N
         if row:
             # Re-registering never clears a lock.
             c.execute(
-                "UPDATE devices SET model=?, app_version=?, public_key=COALESCE(?, public_key) WHERE device_id=?",
-                (body.model, body.app_version, body.public_key, body.device_id),
+                "UPDATE devices SET model=?, app_version=?, public_key=COALESCE(?, public_key), "
+                "push_token=COALESCE(?, push_token) WHERE device_id=?",
+                (body.model, body.app_version, body.public_key, body.push_token, body.device_id),
             )
             state = row[1]
         else:
@@ -186,9 +194,9 @@ def register_device(body: DeviceIn, authorization: str | None = Header(default=N
             if n >= limit:
                 raise HTTPException(429, f"You can have at most {limit} devices. Remove one first.")
             c.execute(
-                "INSERT INTO devices (device_id, owner, model, app_version, public_key, state, created) "
-                "VALUES (?,?,?,?,?,'trusted',?)",
-                (body.device_id, email, body.model, body.app_version, body.public_key, now),
+                "INSERT INTO devices (device_id, owner, model, app_version, public_key, push_token, state, created) "
+                "VALUES (?,?,?,?,?,?,'trusted',?)",
+                (body.device_id, email, body.model, body.app_version, body.public_key, body.push_token, now),
             )
             state = "trusted"
         version = rules_version(c)
@@ -232,7 +240,7 @@ def remove_device(device_id: str, authorization: str | None = Header(default=Non
 
 
 @router.post("/v1/devices/{device_id}/lock")
-def lock_my_device(device_id: str, authorization: str | None = Header(default=None)):
+def lock_my_device(device_id: str, background: BackgroundTasks, authorization: str | None = Header(default=None)):
     """The owner can put one of their phones in Amber (e.g. it was lost).
 
     Only an admin can clear it, so a thief holding the phone cannot undo it.
@@ -244,6 +252,7 @@ def lock_my_device(device_id: str, authorization: str | None = Header(default=No
         if SEVERITY[state] < SEVERITY["amber"]:
             set_state(c, device_id, state, "amber", "owner")
             state = "amber"
+            background.add_task(push.push_state, push_token_of(c, device_id), "amber")
     return {"device_id": device_id, "state": state}
 
 
@@ -253,7 +262,9 @@ class WipeIn(BaseModel):
 
 
 @router.post("/v1/devices/{device_id}/wipe")
-def wipe_my_device(device_id: str, body: WipeIn, authorization: str | None = Header(default=None)):
+def wipe_my_device(
+    device_id: str, body: WipeIn, background: BackgroundTasks, authorization: str | None = Header(default=None)
+):
     """The owner can order a full wipe (black) of one of their phones, e.g. it was stolen.
 
     Needs {"confirm": "WIPE"}. Cannot be undone once the phone receives it.
@@ -263,6 +274,7 @@ def wipe_my_device(device_id: str, body: WipeIn, authorization: str | None = Hea
     with conn() as c:
         _, state = own_device(c, device_id, email)
         set_state(c, device_id, state, "black", "owner")
+        background.add_task(push.push_state, push_token_of(c, device_id), "black")
     return {"device_id": device_id, "state": "black"}
 
 
@@ -366,10 +378,19 @@ def get_rules(since: int = Query(default=0, ge=0)):
 
 
 def require_admin(token: str | None, name: str | None = None) -> str:
-    """Checks the admin token and returns the actor name for the audit trail."""
+    """Checks the admin token and returns the actor name for the audit trail.
+
+    With AURA_ADMIN_TOTP_SECRET set, `token` must be a session from /admin/login
+    (token + 6-digit code) and the name comes from that session.
+    """
+    from admin_auth import check_admin
+
     expected = os.environ.get("AURA_ADMIN_TOKEN")
     if not expected:
         raise HTTPException(503, "Admin is switched off on this server (set AURA_ADMIN_TOKEN).")
+    session_name = check_admin(token)
+    if session_name is not None:
+        return session_name
     if not token or not hmac.compare_digest(token.encode(), expected.encode()):
         raise HTTPException(401, "Admin token is not right.")
     if name is None:
@@ -397,6 +418,7 @@ def _audit(c, rule_id: str, version: int, actor: str, action: str, old: str | No
 def admin_put_rule(
     rule_id: str,
     body: RuleIn,
+    background: BackgroundTasks,
     x_admin_token: str | None = Header(default=None),
     x_admin_name: str | None = Header(default=None),
 ):
@@ -421,12 +443,16 @@ def admin_put_rule(
             )
         old_value = old[0] if old and not old[1] else None
         _audit(c, rule_id, version, actor, "update" if old_value is not None else "create", old_value, value)
+    background.add_task(push.push_rules, version)
     return {"id": rule_id, "version": version}
 
 
 @router.delete("/admin/rules/{rule_id}")
 def admin_delete_rule(
-    rule_id: str, x_admin_token: str | None = Header(default=None), x_admin_name: str | None = Header(default=None)
+    rule_id: str,
+    background: BackgroundTasks,
+    x_admin_token: str | None = Header(default=None),
+    x_admin_name: str | None = Header(default=None),
 ):
     actor = require_admin(x_admin_token, x_admin_name)
     with conn() as c:
@@ -437,6 +463,7 @@ def admin_delete_rule(
         # Kept as a tombstone so phones on an older version learn it was removed.
         c.execute("UPDATE rules SET version=?, deleted=1, updated=? WHERE id=?", (version, time.time(), rule_id))
         _audit(c, rule_id, version, actor, "delete", row[0], None)
+    background.add_task(push.push_rules, version)
     return {"id": rule_id, "version": version, "deleted": True}
 
 
@@ -488,6 +515,7 @@ class StateIn(BaseModel):
 def admin_set_state(
     device_id: str,
     body: StateIn,
+    background: BackgroundTasks,
     x_admin_token: str | None = Header(default=None),
     x_admin_name: str | None = Header(default=None),
 ):
@@ -500,6 +528,8 @@ def admin_set_state(
         if row[0] == "black" and body.state != "black":
             raise HTTPException(409, "A wipe was already ordered for this device; it cannot be taken back.")
         set_state(c, device_id, row[0], body.state, actor)
+        if row[0] != body.state:
+            background.add_task(push.push_state, push_token_of(c, device_id), body.state)
     return {"device_id": device_id, "state": body.state}
 
 

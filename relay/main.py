@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import db
 from auth import router as auth_router
 from llm import router as llm_router
+from admin_auth import router as admin_login_router
 from mother import router as mother_router
 from stats import router as stats_router
 from voice import router as voice_router
@@ -45,6 +46,7 @@ app.include_router(auth_router)
 app.include_router(llm_router)
 app.include_router(voice_router)
 app.include_router(mother_router)
+app.include_router(admin_login_router)
 app.include_router(stats_router)
 
 
