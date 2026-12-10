@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, Check, ChevronRight, Dumbbell, HeartPulse, LayoutGrid, ListChecks, ShieldCheck, SmilePlus, Smartphone, Target, UserRound, Utensils, X } from 'lucide-react';
+import { BarChart3, Check, ChevronRight, Dumbbell, HeartPulse, LayoutGrid, ListChecks, Mic, ShieldCheck, SmilePlus, Smartphone, Target, UserRound, Utensils, X } from 'lucide-react';
 import type { DayRecord } from '../types';
 import { runInsights } from '../insights/engine';
 import { balanceScore } from '../insights/balance';
@@ -42,9 +42,10 @@ interface DashboardProps {
   days: DayRecord[];
   onChange: () => Promise<void>;
   onNavigate?: (tab: AppTab) => void;
+  onOpenVoice?: () => void;
 }
 
-export function Dashboard({ days, onChange, onNavigate }: DashboardProps) {
+export function Dashboard({ days, onChange, onNavigate, onOpenVoice }: DashboardProps) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [showCharacter, setShowCharacter] = useState(false);
@@ -119,6 +120,12 @@ export function Dashboard({ days, onChange, onNavigate }: DashboardProps) {
     ];
     return (
       <section className="stack-lg">
+        {onOpenVoice && (
+          <button type="button" className="aw-voice-orb" onClick={onOpenVoice} aria-label="Open AURA voice">
+            <Mic size={20} aria-hidden="true" />
+            <span>Talk to AURA</span>
+          </button>
+        )}
         <div>
           <h2 style={{ margin: 0 }}>{greeting}</h2>
           <p className="small muted" style={{ margin: '4px 0 0' }}>Let&apos;s get AURA ready for you. It takes about two minutes.</p>
@@ -242,6 +249,7 @@ export function Dashboard({ days, onChange, onNavigate }: DashboardProps) {
         subline={line}
         thought={thought}
         onListen={() => void listen()}
+        onOpenVoice={onOpenVoice}
         listening={speaking}
         screenLimit={phoneMax}
         ringContent={balance ? <AuraAvatar choice={me.choice} photo={me.photo} name={me.name} size={88} /> : undefined}

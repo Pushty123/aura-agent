@@ -1,0 +1,100 @@
+.aura-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #070F0D;
+}
+
+.aura-background__glow {
+  position: absolute;
+  display: block;
+  width: min(58vw, 760px);
+  height: min(58vw, 760px);
+  border-radius: 50%;
+  filter: blur(100px);
+  will-change: transform;
+}
+
+.aura-background__glow--top {
+  top: -28%;
+  left: -14%;
+  background: var(--aura-mode-color, #35CFC8);
+  opacity: 0.24;
+  transition: background-color 1.5s ease;
+  animation: aura-glow-drift-top 52s ease-in-out infinite alternate;
+}
+
+.aura-background__glow--right {
+  top: 24%;
+  right: -24%;
+  background: #4F7CFF;
+  opacity: 0.22;
+  animation: aura-glow-drift-right 48s ease-in-out infinite alternate;
+}
+
+.aura-background__glow--bottom {
+  bottom: -40%;
+  left: 24%;
+  background: #9B6BFF;
+  opacity: 0.2;
+  animation: aura-glow-drift-bottom 56s ease-in-out infinite alternate;
+}
+
+.aura-background__grain,
+.aura-background__vignette {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.aura-background__grain {
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
+}
+
+.aura-background__vignette {
+  background: radial-gradient(ellipse at center, transparent 38%, rgba(0, 0, 0, 0.32) 100%);
+}
+
+[data-theme='light'] .aura-background {
+  background: #F3F7F6;
+}
+
+[data-theme='light'] .aura-background__glow--top {
+  opacity: 0.16;
+}
+
+[data-theme='light'] .aura-background__glow--right {
+  background: #8FB0FF;
+  opacity: 0.14;
+}
+
+[data-theme='light'] .aura-background__glow--bottom {
+  background: #C0A2FF;
+  opacity: 0.14;
+}
+
+[data-theme='light'] .aura-background__vignette {
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(24, 49, 39, 0.08) 100%);
+}
+
+@keyframes aura-glow-drift-top {
+  to { transform: translate3d(22px, 16px, 0); }
+}
+
+@keyframes aura-glow-drift-right {
+  to { transform: translate3d(-18px, 20px, 0); }
+}
+
+@keyframes aura-glow-drift-bottom {
+  to { transform: translate3d(16px, -18px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aura-background__glow {
+    animation: none;
+    will-change: auto;
+  }
+}

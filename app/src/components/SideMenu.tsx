@@ -1,5 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { Hourglass, Info, KeyRound, Mountain, Sparkles, Lock, LogOut, Moon, Settings, ShieldCheck, Sun, User, Watch, type LucideIcon } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarDays,
+  ClipboardCheck,
+  Dumbbell,
+  HeartPulse,
+  Hourglass,
+  Info,
+  KeyRound,
+  Lock,
+  LogOut,
+  MessageCircle,
+  Moon,
+  Mountain,
+  Repeat2,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Target,
+  User,
+  Utensils,
+  Watch,
+  type LucideIcon,
+} from 'lucide-react';
 import { AuraAvatar } from '../avatar/AuraAvatar';
 import { useMe } from '../avatar/AvatarContext';
 import { getSession, logout } from '../lib/account';
@@ -15,15 +39,19 @@ interface Item {
 
 const SECTIONS: { title: string; items: Item[] }[] = [
   {
-    title: 'Plan & dreams',
+    title: 'Wellness',
     items: [
+      { tab: 'dashboard', icon: CalendarDays, label: 'Today', sub: 'Your daily wellness dashboard' },
+      { tab: 'checkin', icon: ClipboardCheck, label: 'Track · Check-in', sub: 'Mood, sleep, steps and daily notes' },
+      { tab: 'food', icon: Utensils, label: 'Track · Food', sub: 'Meals and nutrition entries' },
+      { tab: 'exercise', icon: Dumbbell, label: 'Track · Exercise', sub: 'Workouts and movement' },
+      { tab: 'health', icon: HeartPulse, label: 'Track · Health', sub: 'Health records and cycle tracking' },
+      { tab: 'routine', icon: Repeat2, label: 'Track · Routine', sub: 'Daily routines and reminders' },
+      { tab: 'report', icon: BarChart3, label: 'Report', sub: 'Weekly wellness summary' },
+      { tab: 'goals', icon: Target, label: 'Goals', sub: 'Personal goals and progress' },
+      { tab: 'ask', icon: MessageCircle, label: 'Ask', sub: 'Ask AURA about your data' },
       { tab: 'plan-goals', icon: Mountain, label: 'Life goals', sub: 'Bigger goals with milestones and dates' },
       { tab: 'bucket-list', icon: Sparkles, label: 'Bucket list', sub: 'Dreams and things you want to do' },
-    ],
-  },
-  {
-    title: 'Your phone',
-    items: [
       { tab: 'apps', icon: Hourglass, label: 'App usage & limits', sub: 'Time per app, opens, daily limits' },
       { tab: 'phone', icon: Watch, label: 'Phone & band data', sub: 'Steps, sleep, screen time, Health Connect' },
     ],
@@ -32,14 +60,14 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     title: 'Account & settings',
     items: [
       { tab: 'profile', icon: User, label: 'Profile & character', sub: 'Details, avatar, fingerprint, widget' },
-      { tab: 'me', icon: Settings, label: 'Settings', sub: 'Theme, lock, app preferences' },
       { tab: 'vault', icon: ShieldCheck, label: 'My data & privacy', sub: 'Export, delete, network log' },
       { tab: 'about', icon: Info, label: 'About & help', sub: 'How AURA protects your data' },
+      { tab: 'permissions', icon: Settings, label: 'Permissions', sub: 'Review device access' },
     ],
   },
 ];
 
-/** Left-side menu: account, secondary screens and settings. The bottom bar keeps only the daily tabs. */
+/** Drawer for legacy wellness screens and account tools outside the five primary tabs. */
 export function SideMenu({
   open,
   onClose,

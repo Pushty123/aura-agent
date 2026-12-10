@@ -57,6 +57,11 @@ export function get(): ActionLog[] {
   return entries.map((entry) => ({ ...entry, ...(entry.undo ? { undo: { ...entry.undo } } : {}) }));
 }
 
+export async function loadEntries(): Promise<ActionLog[]> {
+  await loadVaultEntries();
+  return get();
+}
+
 export async function add(entry: ActionLog): Promise<void> {
   await loadVaultEntries();
   if (isUnlocked()) {

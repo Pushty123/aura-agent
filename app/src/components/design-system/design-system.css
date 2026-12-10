@@ -1,8 +1,8 @@
 :root,
 [data-theme='dark'] {
-  --ds-page: #101311;
-  --ds-card: #202521;
-  --ds-card-raised: #292f2b;
+  --ds-page: transparent;
+  --ds-card: rgba(21, 33, 30, 0.62);
+  --ds-card-raised: rgba(21, 33, 30, 0.62);
   --ds-text: #f3f6f3;
   --ds-muted: #a4aea7;
   --ds-border: #3a443d;
@@ -34,16 +34,16 @@
 }
 
 [data-theme='light'] {
-  --ds-page: #f4f7f5;
-  --ds-card: #ffffff;
-  --ds-card-raised: #f8faf9;
+  --ds-page: transparent;
+  --ds-card: rgba(255, 255, 255, 0.7);
+  --ds-card-raised: rgba(255, 255, 255, 0.7);
   --ds-text: #17211b;
   --ds-muted: #647168;
   --ds-border: #e2e9e4;
   --ds-primary: #176b4a;
   --ds-aura-ring: linear-gradient(135deg, #0ea5a0, #2b72b8, #6d5bd0);
   --ds-shadow-card: 0 8px 24px rgba(34, 58, 44, 0.08);
-  --ds-heart: #d92f46;
+  --ds-heart: #c01839;
   --ds-exercise: #b84d00;
   --ds-pressure: #2463ad;
   --ds-sleep: #7048bf;
@@ -929,6 +929,37 @@
 
 .bucket-achieved {
   border-color: color-mix(in srgb, var(--ds-primary) 35%, var(--ds-border));
+}
+
+.ds-token-swatch,
+.ds-token-samples > div,
+.ds-primitive-card,
+.ds-metric-card,
+.routine-card,
+.routine-water-card,
+.plan-goal-card,
+.bucket-item,
+.celebration-moment,
+.aura-home-mode,
+.aura-home-tile {
+  border-color: rgba(255, 255, 255, 0.06);
+  border-radius: 20px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+[data-theme='light'] .ds-token-swatch,
+[data-theme='light'] .ds-token-samples > div,
+[data-theme='light'] .ds-primitive-card,
+[data-theme='light'] .ds-metric-card,
+[data-theme='light'] .routine-card,
+[data-theme='light'] .routine-water-card,
+[data-theme='light'] .plan-goal-card,
+[data-theme='light'] .bucket-item,
+[data-theme='light'] .celebration-moment,
+[data-theme='light'] .aura-home-mode,
+[data-theme='light'] .aura-home-tile {
+  border-color: rgba(0, 0, 0, 0.06);
 }
 
 .celebration-backdrop {

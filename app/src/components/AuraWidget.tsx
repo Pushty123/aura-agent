@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronRight, Footprints, Lock, Moon, Pause, Smartphone, Smile, Volume2 } from 'lucide-react';
+import { ChevronRight, Footprints, Lock, Mic, Moon, Pause, Smartphone, Smile, Volume2 } from 'lucide-react';
 import './AuraWidget.css';
 
 type Section = 'sleep' | 'steps' | 'screen' | 'mood' | 'week';
@@ -26,6 +26,7 @@ export interface AuraWidgetProps {
   /** Thought for today, shown under the greeting. */
   thought?: string;
   onListen?: () => void;
+  onOpenVoice?: () => void;
   listening?: boolean;
   /** Daily phone limit in minutes, shown on the screen-time tile. */
   screenLimit?: number;
@@ -84,6 +85,12 @@ export function AuraWidget(p: AuraWidgetProps) {
 
       <h3 className="aw-hello">{greeting(p.name)}</h3>
       <p className="aw-sub">{p.subline ?? "Here's your day at a glance."}</p>
+      {p.onOpenVoice && (
+        <button type="button" className="aw-voice-orb" onClick={p.onOpenVoice} aria-label="Open AURA voice">
+          <Mic size={20} aria-hidden="true" />
+          <span>Talk to AURA</span>
+        </button>
+      )}
 
       {p.thought && (
         <div className="aw-thought">

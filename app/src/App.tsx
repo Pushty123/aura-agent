@@ -32,9 +32,13 @@ import { loadDays } from './lib/store';
 import { startAutoLock } from './lib/autolock';
 import { getLockAfter, lockLabel } from './lib/security';
 import { AppShell, type AppTab } from './components/AppShell';
+import { AuraHome } from './screens/AuraHome';
+import { Modes } from './screens/Modes';
+import { Activity } from './screens/Activity';
+import { PrivacyCenter } from './screens/PrivacyCenter';
 import type { DayRecord } from './types';
 import type { ActionPerformed } from '@capacitor/local-notifications';
-import { addNotificationActionListener } from './native/bridge';
+import { addNotificationActionListener, runCommand } from './native/bridge';
 import {
   loadRoutineItems,
   loadRoutineResponses,
@@ -54,6 +58,7 @@ import {
 } from './reminders/water';
 import { patchDay } from './lib/store';
 import { today } from './lib/dates';
+import { VoiceSheet } from './components/VoiceSheet';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -72,12 +77,13 @@ export function App() {
   const [unlocked, setUnlocked] = useState(false);
   const [replayIntro, setReplayIntro] = useState(false);
   const [idleLocked, setIdleLocked] = useState(false);
-  const [tab, setTab] = useState<AppTab>('dashboard');
+  const [tab, setTab] = useState<AppTab>('aura-home');
   const [days, setDays] = useState<DayRecord[]>([]);
-  const [theme, setTheme] = useState<ThemePreference>('system');
+  const [theme, setTheme] = useState<ThemePreference>('dark');
   const [themeVaultReady, setThemeVaultReady] = useState(false);
   const [pendingNotificationAction, setPendingNotificationAction] = useState<ActionPerformed | null>(null);
   const [notificationError, setNotificationError] = useState('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const themeTouchedWhileLocked = useRef(false);
 
   useEffect(() => {
@@ -409,7 +415,16 @@ export function App() {
       }}
       hasDemo={hasDemo}
     >
-      {tab === 'dashboard' && <Dashboard days={days} onChange={refresh} onNavigate={setTab} />}
+      {tab === 'aura-home' && (
+        <AuraHome
+          onOpenVoice={() => setVoiceOpen(true)}
+          onNavigate={(destination) => setTab(destination === 'modes' ? 'modes' : destination === 'privacy' ? 'privacy' : 'activity')}
+        />
+      )}
+      {tab === 'modes' && <Modes />}
+      {tab === 'activity' && <Activity />}
+      {tab === 'privacy' && <PrivacyCenter onNavigate={setTab} />}
+      {tab === 'dashboard' && <Dashboard days={days} onChange={refresh} onNavigate={setTab} onOpenVoice={() => setVoiceOpen(true)} />}
       {tab === 'report' && <Report days={days} onNavigate={setTab} />}
       {tab === 'checkin' && <CheckIn days={days} onChange={refresh} />}
       {tab === 'food' && <Food />}
@@ -439,7 +454,7 @@ export function App() {
             setExists(false);
             setUnlocked(false);
             setDays([]);
-            setTab('dashboard');
+            setTab('aura-home');
           }}
         />
       )}
@@ -449,6 +464,7 @@ export function App() {
       {notificationError && <div className="status-banner error" role="alert">{notificationError}</div>}
       {tab === 'about' && <About onReplayIntro={() => setReplayIntro(true)} />}
     </AppShell>
+    {voiceOpen && <VoiceSheet onClose={() => setVoiceOpen(false)} onRunCommand={runCommand} />}
     <Toast />
     </AvatarProvider>
   );

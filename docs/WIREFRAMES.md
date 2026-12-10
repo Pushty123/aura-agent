@@ -4,7 +4,8 @@
 
 The home screen reads the profile name, current bridge mode, next-up fallback, and
 local network ledger. On web, call and notification status use sample bridge data.
-The voice button delegates to its caller; native voice sheet integration is planned.
+The Home voice orb opens a voice sheet with a typed web fallback and a review card.
+Mode/focus enforcement remains **DEMO** until the Android bridge implements it.
 
 ```
 Tuesday, 10 Dec
