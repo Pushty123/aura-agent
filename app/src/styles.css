@@ -1466,6 +1466,9 @@ button.aura-briefing-tile { width: 100%; font: inherit; cursor: pointer; }
 .mode-editor-notice { margin: 0 0 8px; color: var(--aura-muted); font-size: 0.82rem; }
 .mode-option-group { min-width: 0; margin: 0; padding: 0; border: 0; }
 .mode-option-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode-focus-legend { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+.mode-focus-preview-link { padding: 2px 0; border: 0; background: transparent; color: var(--aura-primary); font: inherit; font-size: 0.78rem; text-decoration: underline; cursor: pointer; }
+.mode-focus-preview-link:focus-visible { outline: 2px solid var(--aura-primary); outline-offset: 3px; border-radius: 3px; }
 .mode-choice { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 7px 10px; border: 1px solid var(--aura-border); border-radius: 12px; background: var(--aura-surface-2); cursor: pointer; font-size: 0.84rem; }
 .mode-choice input { accent-color: var(--aura-primary); }
 .mode-choice.disabled { color: var(--aura-muted); opacity: 0.58; cursor: not-allowed; }

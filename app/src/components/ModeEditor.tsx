@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { setMode } from '../aura/auraBridge';
 import { DEFAULT_MODES } from '../aura/modes';
+import { FocusOverlayPreview } from './FocusOverlayPreview';
 import { getAppUsage, isNative, type AppUse } from '../native/bridge';
 import { add as addAction } from '../aura/actionLog';
 import { getRecord, putRecord } from '../lib/vault';
@@ -83,6 +84,7 @@ export function ModeEditor({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [focusPreviewOpen, setFocusPreviewOpen] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
   const savingRef = useRef(saving);
@@ -258,7 +260,12 @@ export function ModeEditor({
             </section>
 
             <fieldset className="mode-option-group">
-              <legend>Focus tier</legend>
+              <legend className="mode-focus-legend">
+                <span>Focus tier</span>
+                <button type="button" className="mode-focus-preview-link" onClick={() => setFocusPreviewOpen(true)}>
+                  Preview
+                </button>
+              </legend>
               <div className="mode-option-grid">
                 {FOCUS_TIERS.map((tier) => (
                   <label key={tier} className="mode-choice">
@@ -333,6 +340,38 @@ export function ModeEditor({
           </div>
         </footer>
       </section>
+      {focusPreviewOpen && (
+        <div className="focus-preview-modal-backdrop" onClick={() => setFocusPreviewOpen(false)}>
+          <section
+            className="focus-preview-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="focus-preview-modal-title"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                setFocusPreviewOpen(false);
+              }
+            }}
+          >
+            <header className="focus-preview-modal-header">
+              <h2 id="focus-preview-modal-title">Focus overlay preview</h2>
+              <button type="button" className="btn ghost sm" onClick={() => setFocusPreviewOpen(false)}>Close</button>
+            </header>
+            <div className="focus-preview-modal-canvas">
+              <FocusOverlayPreview
+                key={`${draft.focusTier}-${draft.until ?? ''}`}
+                tier={draft.focusTier}
+                appName="Instagram"
+                modeName={mode.name}
+                focusEndTime={draft.until || '12:00'}
+              />
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

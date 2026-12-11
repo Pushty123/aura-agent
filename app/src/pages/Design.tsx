@@ -1,6 +1,10 @@
 import { Activity, Heart, House, Moon } from 'lucide-react';
 import { useState } from 'react';
+import { simulateFocusOverride } from '../aura/auraBridge';
+import { FocusOverlayPreview } from '../components/FocusOverlayPreview';
+import '../components/focus-overlay-preview-page.css';
 import type { ThemeMode } from '../components/AppShell';
+import type { FocusTier } from '../types';
 import {
   BottomTabBar,
   IconTile,
@@ -54,11 +58,28 @@ const ACCENT_TOKENS: { name: string; kind: MetricKind }[] = [
 
 export function Design({ theme, onToggleTheme }: DesignProps) {
   const [activeTab, setActiveTab] = useState('home');
+  const [focusTier, setFocusTier] = useState<FocusTier>(1);
+  const [countdownRestart, setCountdownRestart] = useState(0);
+  const [focusEventError, setFocusEventError] = useState('');
   const date = new Intl.DateTimeFormat(undefined, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
   }).format(new Date());
+
+  async function simulateFocusEvent() {
+    setFocusEventError('');
+    try {
+      await simulateFocusOverride({
+        kind: 'focus.override',
+        app: 'Instagram',
+        tier: 2,
+        at: new Date().toISOString(),
+      });
+    } catch (error) {
+      setFocusEventError(error instanceof Error ? error.message : 'Could not simulate the focus event.');
+    }
+  }
 
   return (
     <main className="ds-demo-page">
@@ -131,6 +152,49 @@ export function Design({ theme, onToggleTheme }: DesignProps) {
         <h2 id="ds-tabs-title" className="ds-demo-section-title">Bottom tab bar <span className="ds-demo-badge">DEMO</span></h2>
         <p className="ds-demo-description">Four touch-friendly destinations; the active tab uses the theme accent.</p>
         <BottomTabBar tabs={TABS} activeTab={activeTab} onTabChange={setActiveTab} />
+      </section>
+
+      <section className="ds-demo-section focus-design-section" aria-labelledby="focus-design-title">
+        <h2 id="focus-design-title" className="ds-demo-section-title">Focus overlay (native)</h2>
+        <p className="ds-demo-description">DEMO preview only · focus enforcement is not implemented by the web app.</p>
+        <div className="focus-tier-strip" role="group" aria-label="Select focus overlay tier">
+          {([
+            [1, '1 Nudge'],
+            [2, '2 Wait'],
+            [3, '3 Lock'],
+            [4, '4 Deep'],
+          ] as const).map(([tier, label]) => (
+            <button
+              key={tier}
+              type="button"
+              className={`focus-tier-button${focusTier === tier ? ' selected' : ''}${tier === 4 ? ' work-two' : ''}`}
+              aria-pressed={focusTier === tier}
+              onClick={() => setFocusTier(tier)}
+            >
+              {label}{tier === 4 && <span className="focus-tier-w2">W2</span>}
+            </button>
+          ))}
+        </div>
+        <div className="focus-preview-frame" role="region" aria-label="360 by 780 phone preview">
+          <FocusOverlayPreview
+            key={`${focusTier}-${countdownRestart}`}
+            tier={focusTier}
+            appName="Instagram"
+            modeName="Busy"
+            focusEndTime="12:00"
+          />
+        </div>
+        <div className="focus-preview-actions">
+          {focusTier === 2 && (
+            <button type="button" className="btn ghost" onClick={() => setCountdownRestart((current) => current + 1)}>
+              Restart countdown
+            </button>
+          )}
+          <button type="button" className="btn primary" onClick={() => void simulateFocusEvent()}>
+            Simulate focus event
+          </button>
+        </div>
+        {focusEventError && <p className="voice-error" role="alert">{focusEventError}</p>}
       </section>
     </main>
   );

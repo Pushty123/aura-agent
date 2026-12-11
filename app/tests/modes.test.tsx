@@ -87,6 +87,23 @@ describe('Life Modes', () => {
     expect(getActions().some((entry) => entry.detail === 'Edited Office mode')).toBe(true);
   });
 
+  it('opens the selected focus tier preview and closes it with Escape', async () => {
+    await act(async () => findButton('Edit Office mode').click());
+    await waitFor(() => host.querySelector('input[aria-label="Focus tier 2 Wait (10s countdown)"]') !== null);
+    await act(async () => host.querySelector<HTMLInputElement>('input[aria-label="Focus tier 2 Wait (10s countdown)"]')?.click());
+    await act(async () => findButton('Preview').click());
+
+    expect(host.querySelector('[role="dialog"][aria-labelledby="focus-preview-modal-title"]')?.textContent)
+      .toContain('You wanted to focus until');
+    await act(async () => {
+      host.querySelector('[role="dialog"][aria-labelledby="focus-preview-modal-title"]')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    expect(host.querySelector('[role="dialog"][aria-labelledby="focus-preview-modal-title"]')).toBeNull();
+    expect(host.querySelector('[role="dialog"][aria-labelledby="mode-editor-title"]')).not.toBeNull();
+  });
+
   it('keeps payment apps protected and untoggleable', async () => {
     await act(async () => findButton('Edit Office mode').click());
     await waitFor(() => host.querySelector('input[aria-label="Lock Google Pay in Office mode"]') !== null);

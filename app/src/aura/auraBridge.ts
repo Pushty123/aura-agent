@@ -411,6 +411,21 @@ export async function listen(): Promise<string> {
   return transcript;
 }
 
+/** DEMO: records a simulated focus override without opening or blocking an app. */
+export async function simulateFocusOverride(event: {
+  kind: 'focus.override';
+  app: string;
+  tier: FocusTier;
+  at: string;
+}): Promise<void> {
+  await recordAction({
+    id: makeId(),
+    at: event.at,
+    kind: event.kind,
+    detail: `Opened ${event.app} anyway`,
+  });
+}
+
 export function on(_event: 'action', cb: (entry: ActionLog) => void): () => void {
   const unsubscribe = subscribe((_entries, added) => {
     if (added) cb(added);

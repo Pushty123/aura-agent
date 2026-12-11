@@ -5,6 +5,8 @@ import {
   getActiveMode,
   getCallLog,
   getHeldNotifications,
+  on,
+  simulateFocusOverride,
   setMode,
 } from '../src/aura/auraBridge';
 import { DEFAULT_MODES } from '../src/aura/modes';
@@ -48,6 +50,31 @@ describe('AURA web bridge demo', () => {
 });
 
 describe('AURA action log', () => {
+  it('records a simulated focus override through the bridge action listener', async () => {
+    const listener = vi.fn();
+    const unsubscribe = on('action', listener);
+    const at = new Date().toISOString();
+
+    await simulateFocusOverride({
+      kind: 'focus.override',
+      app: 'Instagram',
+      tier: 2,
+      at,
+    });
+
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({
+      at,
+      kind: 'focus.override',
+      detail: 'Opened Instagram anyway',
+    }));
+    expect(get()).toContainEqual(expect.objectContaining({
+      at,
+      kind: 'focus.override',
+      detail: 'Opened Instagram anyway',
+    }));
+    unsubscribe();
+  });
+
   it('notifies subscribers on add and removes an undoable entry by token', async () => {
     const entry: ActionLog = {
       id: `test-${Date.now()}-${Math.random()}`,
