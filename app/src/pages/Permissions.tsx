@@ -3,6 +3,7 @@ import { loadLimits } from '../apps/appUsage';
 import { clearAuraNotifications, pushAppLimits, setPhoneStepsEnabled } from '../native/bridge';
 import { getPermissions, PERMISSIONS, setPermission, type Permissions, type PermissionKey } from '../lib/permissions';
 import { applyReminders, loadReminders } from '../reminders/reminders';
+import { PhoneControl } from '../components/PhoneControl';
 
 export function PermissionsPage({ onChanged }: { onChanged: () => Promise<void> }) {
   const [permissions, setPermissions] = useState<Permissions | null>(null);
@@ -104,6 +105,9 @@ export function PermissionsPage({ onChanged }: { onChanged: () => Promise<void> 
       </div>
 
       {status && <div className={`status-banner ${status.ok ? 'ok' : 'error'}`} role={status.ok ? 'status' : 'alert'}>{status.text}</div>}
+
+      <PhoneControl />
+
       <p className="xs muted">
         Enabling an AURA control does not bypass Android&apos;s permission dialog. Location and family sharing are not accessed automatically.
       </p>
