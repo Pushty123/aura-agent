@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aura_focus_label">AURA Focus</string>
+    <string name="aura_focus_description">Lets AURA pause or lock the apps you chose during Focus and modes. AURA only sees which app is opened, never what is on the screen, and nothing leaves your phone.</string>
+</resources>

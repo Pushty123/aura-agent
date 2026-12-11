@@ -59,7 +59,11 @@ import java.time.ZoneId
  */
 @CapacitorPlugin(
     name = "AuraNative",
-    permissions = [Permission(alias = "activity", strings = [Manifest.permission.ACTIVITY_RECOGNITION])]
+    permissions = [
+        Permission(alias = "activity", strings = [Manifest.permission.ACTIVITY_RECOGNITION]),
+        Permission(alias = "calendar", strings = [Manifest.permission.READ_CALENDAR]),
+        Permission(alias = "contacts", strings = [Manifest.permission.READ_CONTACTS]),
+    ]
 )
 class AuraNativePlugin : Plugin() {
 
@@ -639,5 +643,226 @@ class AuraNativePlugin : Plugin() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(i)
         call.resolve()
+    }
+
+    // ---------------------------------------------------------------- phone control (Work 1)
+    // Method names match app/src/native/control.ts and app/src/aura/auraBridge.ts.
+
+    private fun modeToJs(o: org.json.JSONObject): JSObject = JSObject.fromJSONObject(o)
+
+    @PluginMethod
+    fun setMode(call: PluginCall) {
+        val m = call.getObject("modeConfig") ?: run { call.reject("modeConfig is required"); return }
+        val wasHolding = ControlStore.notifPolicy(context) != "normal"
+        ControlStore.setMode(context, org.json.JSONObject(m.toString()))
+        // Leaving a quiet mode: tell the person what AURA held for them.
+        val held = ControlStore.held(context).length()
+        if (wasHolding && ControlStore.notifPolicy(context) == "normal" && held > 0) {
+            ControlNotify.post(context, 4301, "AURA held $held notification${if (held == 1) "" else "s"}", "Open AURA to see your digest.")
+        }
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun getActiveMode(call: PluginCall) {
+        call.resolve(JSObject().put("modeConfig", modeToJs(ControlStore.mode(context))))
+    }
+
+    /** "Aura stop": Free mode, every lock removed, Do Not Disturb off. */
+    @PluginMethod
+    fun stopEverything(call: PluginCall) {
+        ControlStore.stopEverything(context)
+        call.resolve()
+    }
+
+    /** Finds an installed app by its name ("Instagram" -> com.instagram.android). */
+    private fun findPackage(name: String): Pair<String, String>? {
+        val pm = context.packageManager
+        if (name.contains('.')) return try { pm.getApplicationInfo(name, 0); name to UsageCalc.label(context, name) } catch (e: Exception) { null }
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = pm.queryIntentActivities(launcher, 0).map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+        val want = name.trim().lowercase()
+        return apps.firstOrNull { it.second.lowercase() == want }
+            ?: apps.firstOrNull { it.second.lowercase().startsWith(want) }
+            ?: apps.firstOrNull { it.second.lowercase().contains(want) }
+    }
+
+    @PluginMethod
+    fun findApp(call: PluginCall) {
+        val hit = findPackage(call.getString("name") ?: "")
+        call.resolve(if (hit == null) JSObject().put("found", false) else JSObject().put("found", true).put("pkg", hit.first).put("label", hit.second))
+    }
+
+    @PluginMethod
+    fun setFocusTier(call: PluginCall) {
+        val names = call.getArray("apps")?.toList<String>() ?: emptyList()
+        val pkgs = names.mapNotNull { findPackage(it)?.first }.distinct()
+        val tier = call.getInt("tier") ?: 2
+        val until = call.getString("until")?.let {
+            try { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() } catch (e: Exception) {
+                try { java.time.Instant.parse(it).toEpochMilli() } catch (e2: Exception) { 0L }
+            }
+        } ?: 0L
+        ControlStore.setFocus(context, pkgs, tier, until)
+        val m = ControlStore.mode(context).put("apps", org.json.JSONArray(pkgs)).put("focusTier", tier)
+        if (until > 0) m.put("until", java.time.Instant.ofEpochMilli(until).toString()) else m.remove("until")
+        ControlStore.setMode(context, m)
+        call.resolve(JSObject().put("apps", JSArray(pkgs)).put("needsAccess", !ControlStore.accessibilityOn(context)))
+    }
+
+    @PluginMethod
+    fun setContactTier(call: PluginCall) {
+        val id = call.getString("contactId") ?: run { call.reject("contactId is required"); return }
+        val tier = call.getString("tier") ?: "inform"
+        if (tier !in setOf("critical", "inform", "auto", "block")) { call.reject("Unknown tier"); return }
+        ControlStore.setContactTier(context, id, tier, call.getString("name"))
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun getCallLog(call: PluginCall) {
+        call.resolve(JSObject().put("entries", JSArray(ControlStore.calls(context).toString())))
+    }
+
+    @PluginMethod
+    fun getHeldNotifications(call: PluginCall) {
+        call.resolve(JSObject().put("notifications", JSArray(ControlStore.held(context).toString())))
+    }
+
+    @PluginMethod
+    fun clearHeldNotifications(call: PluginCall) {
+        ControlStore.clearHeld(context)
+        call.resolve()
+    }
+
+    private fun callScreeningOn(): Boolean {
+        if (Build.VERSION.SDK_INT < 29) return false
+        val rm = context.getSystemService(android.app.role.RoleManager::class.java) ?: return false
+        return rm.isRoleAvailable(android.app.role.RoleManager.ROLE_CALL_SCREENING) && rm.isRoleHeld(android.app.role.RoleManager.ROLE_CALL_SCREENING)
+    }
+
+    private fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Which phone-control accesses the person has given AURA. */
+    @PluginMethod
+    fun controlStatus(call: PluginCall) {
+        call.resolve(
+            JSObject()
+                .put("focus", ControlStore.accessibilityOn(context))
+                .put("notifications", ControlStore.notificationAccessOn(context))
+                .put("dnd", ControlStore.dndAllowed(context))
+                .put("callScreening", callScreeningOn())
+                .put("callScreeningSupported", Build.VERSION.SDK_INT >= 29)
+                .put("calendar", CalendarReader.allowed(context))
+                .put("contacts", granted(Manifest.permission.READ_CONTACTS))
+                .put("serverState", ControlStore.serverState(context))
+        )
+    }
+
+    /** Opens the Android screen where the person turns an access on. */
+    @PluginMethod
+    fun openControlSettings(call: PluginCall) {
+        when (call.getString("which")) {
+            "callScreening" -> {
+                if (Build.VERSION.SDK_INT < 29) { call.reject("Call filtering needs Android 10 or newer."); return }
+                val rm = context.getSystemService(android.app.role.RoleManager::class.java)
+                startActivityForResult(call, rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), "controlSettingsResult")
+                return
+            }
+            "calendar" -> { requestPermissionForAlias("calendar", call, "controlPermResult"); return }
+            "contacts" -> { requestPermissionForAlias("contacts", call, "controlPermResult"); return }
+        }
+        val action = when (call.getString("which")) {
+            "focus" -> Settings.ACTION_ACCESSIBILITY_SETTINGS
+            "notifications" -> Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+            "dnd" -> Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS
+            else -> { call.reject("Unknown setting"); return }
+        }
+        context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        call.resolve()
+    }
+
+    @ActivityCallback
+    private fun controlSettingsResult(call: PluginCall?, result: ActivityResult) {
+        call?.resolve(JSObject().put("granted", callScreeningOn()))
+    }
+
+    @PermissionCallback
+    private fun controlPermResult(call: PluginCall) {
+        val p = if (call.getString("which") == "calendar") Manifest.permission.READ_CALENDAR else Manifest.permission.READ_CONTACTS
+        call.resolve(JSObject().put("granted", granted(p)))
+    }
+
+    @PluginMethod
+    fun getNextUp(call: PluginCall) {
+        val events = JSArray()
+        for (e in CalendarReader.upcoming(context)) {
+            events.put(JSObject().put("title", e.title).put("begin", e.begin).put("end", e.end).put("location", e.location))
+        }
+        call.resolve(JSObject().put("allowed", CalendarReader.allowed(context)).put("events", events))
+    }
+
+    @PluginMethod
+    fun getBriefing(call: PluginCall) {
+        call.resolve(JSObject().put("text", Briefing.text(context)))
+    }
+
+    @PluginMethod
+    fun setBriefing(call: PluginCall) {
+        BriefingWorker.schedule(context, call.getBoolean("enabled") ?: false, call.getInt("hour") ?: 7, call.getInt("minute") ?: 30)
+        call.resolve()
+    }
+
+    /** Connects the phone to the AURA server's heartbeat (kill switch, rules). */
+    @PluginMethod
+    fun setHeartbeat(call: PluginCall) {
+        val p = context.getSharedPreferences(HeartbeatWorker.PREFS, Context.MODE_PRIVATE)
+        val on = call.getBoolean("on") ?: false
+        if (on) {
+            p.edit()
+                .putString("server", call.getString("server")?.trimEnd('/'))
+                .putString("token", call.getString("token"))
+                .putString("device_id", call.getString("deviceId"))
+                .putString("app_version", call.getString("appVersion") ?: "1.0.0")
+                .putInt("rules_version", call.getInt("rulesVersion") ?: 0)
+                .apply()
+        } else {
+            p.edit().remove("token").apply()
+        }
+        HeartbeatWorker.schedule(context, on)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun heartbeatStatus(call: PluginCall) {
+        val p = context.getSharedPreferences(HeartbeatWorker.PREFS, Context.MODE_PRIVATE)
+        call.resolve(
+            JSObject()
+                .put("on", p.getString("token", null) != null)
+                .put("lastOk", p.getLong("last_ok", 0L))
+                .put("lastError", p.getString("last_error", null))
+                .put("serverState", ControlStore.serverState(context))
+                .put("rulesChanged", p.getBoolean("rules_changed", false))
+        )
+    }
+
+    /** "Call Mom": finds the contact and opens the dialer with the number (the person presses call). */
+    @PluginMethod
+    fun dialContact(call: PluginCall) {
+        val name = call.getString("name") ?: ""
+        var number: String? = null
+        var shown = name
+        if (granted(Manifest.permission.READ_CONTACTS) && name.isNotBlank()) {
+            try {
+                context.contentResolver.query(
+                    android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    "${android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$name%"), null,
+                )?.use { if (it.moveToFirst()) { shown = it.getString(0); number = it.getString(1) } }
+            } catch (e: Exception) { /* no contacts provider */ }
+        }
+        val uri = if (number != null) android.net.Uri.parse("tel:${android.net.Uri.encode(number)}") else android.net.Uri.parse("tel:")
+        context.startActivity(Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        call.resolve(JSObject().put("found", number != null).put("name", shown))
     }
 }

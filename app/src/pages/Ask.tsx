@@ -21,8 +21,9 @@ import type { DayRecord } from '../types';
 import { runInsights } from '../insights/engine';
 import { balanceScore } from '../insights/balance';
 import { mean } from '../insights/stats';
-import { parseCommand, type Command } from '../commands/parse';
-import { executeCommand } from '../commands/run';
+
+import { executeVoice, runsWithoutConfirm } from '../commands/run';
+import { routeCommand, type VoiceCommand } from '../voice/router';
 import { today } from '../lib/dates';
 import { askSmart, buildContext, getAiConsent, setAiConsent, smartStatus, type Turn } from '../lib/ai';
 import { getSession } from '../lib/account';
@@ -56,7 +57,7 @@ export function Ask({ days }: { days: DayRecord[] }) {
   const { choice } = useMe();
   const characterId = choice?.kind === 'character' ? choice.id : undefined;
   const [messages, setMessages] = useState<Message[]>([]);
-  const [pending, setPending] = useState<Command | null>(null);
+  const [pending, setPending] = useState<VoiceCommand | null>(null);
   const [busy, setBusy] = useState(false);
   const [cmdResult, setCmdResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [text, setText] = useState('');
@@ -196,7 +197,17 @@ export function Ask({ days }: { days: DayRecord[] }) {
     }
 
     // Typed actions always go through the Confirm card, never straight to a model.
-    const cmd = parseCommand(question, today());
+    const cmd = routeCommand(question, today());
+    if (runsWithoutConfirm(cmd)) {
+      // "Aura stop", "this is very important" and "brief me" act at once: stopping is always safe.
+      addMessages(userMsg);
+      setPending(null);
+      const res = await executeVoice(cmd);
+      const id = `a-${ts}`;
+      addMessages({ id, role: 'aura', text: res.message, meta: res.ok ? 'Done on this phone' : 'Not done' });
+      void maybeSpeak(id, res.message);
+      return;
+    }
     if (cmd.type !== 'unknown') {
       const ask = `${cmd.summary} Shall I do it? Say yes or tap Confirm.`;
       addMessages(userMsg, { id: `a-${ts}`, role: 'aura', text: ask });
@@ -268,7 +279,7 @@ export function Ask({ days }: { days: DayRecord[] }) {
     if (!pending || pending.type === 'unknown' || busy) return;
     setBusy(true);
     try {
-      const res = await executeCommand(pending);
+      const res = await executeVoice(pending);
       setCmdResult({ ok: res.ok, text: res.message });
       setPending(null);
       const id = `r-${Date.now()}`;

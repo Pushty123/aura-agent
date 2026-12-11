@@ -4,6 +4,8 @@ import { isNative, runCommand, type NativeResult } from '../native/bridge';
 import { applyReminders, loadReminders, newReminder } from '../reminders/reminders';
 import { loadWaterSettings, saveWaterSettings } from '../reminders/water';
 import { timeLabel, type Command } from './parse';
+import type { VoiceCommand } from '../voice/router';
+import { callContact, getBriefingText, lockApp, stopEverything, switchMode } from '../native/control';
 
 /** A one-time notification id that never clashes with the repeating reminders. */
 const onceId = (at: Date) => 1_900_000_000 + (Math.floor(at.getTime() / 1000) % 200_000_000);
@@ -76,3 +78,36 @@ export async function executeCommand(cmd: Command): Promise<NativeResult> {
     }
   }
 }
+
+/**
+ * Carry out any confirmed voice command: phone control (modes, locks, "Aura
+ * stop", briefing, calls) as well as reminders, alarms and calendar events.
+ */
+export async function executeVoice(cmd: VoiceCommand): Promise<NativeResult> {
+  try {
+    switch (cmd.type) {
+      case 'stop':
+        return { ok: true, message: await stopEverything() };
+      case 'important':
+        // Override: let every call and notification through again, right now.
+        await stopEverything();
+        return { ok: true, message: 'Understood, this is important. Every call and notification can reach you now.' };
+      case 'mode':
+        return { ok: true, message: await switchMode(cmd.mode, cmd.minutes) };
+      case 'lock':
+      case 'unlock':
+        return { ok: true, message: await lockApp(cmd.app, cmd.type === 'lock') };
+      case 'briefing':
+        return { ok: true, message: await getBriefingText() };
+      case 'call':
+        return { ok: true, message: await callContact(cmd.contact) };
+      default:
+        return executeCommand(cmd);
+    }
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : 'Could not do that.' };
+  }
+}
+
+/** "Aura stop", briefings and opening the dialer are safe to do straight away. */
+export const runsWithoutConfirm = (cmd: VoiceCommand): boolean => ['stop', 'important', 'briefing'].includes(cmd.type);
