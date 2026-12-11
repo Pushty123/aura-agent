@@ -25,10 +25,10 @@ export function getLedger(): readonly LedgerEntry[] {
   return entries;
 }
 
-export function ledgerTotals() {
+export function ledgerTotals(source: readonly LedgerEntry[] = entries) {
   return {
-    requests: entries.length,
-    bytesOut: entries.reduce((s, e) => s + e.bytesOut, 0),
+    requests: source.length,
+    bytesOut: source.reduce((s, e) => s + e.bytesOut, 0),
   };
 }
 

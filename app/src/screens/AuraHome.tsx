@@ -12,7 +12,7 @@ import {
   getNextUp,
   type NextUp,
 } from '../aura/auraBridge';
-import { getLedger, subscribeLedger } from '../lib/ledger';
+import { getLedger, ledgerTotals, subscribeLedger } from '../lib/ledger';
 import { isoDate, today } from '../lib/dates';
 import type { CallLogEntry, HeldNotification, ModeConfig } from '../types';
 
@@ -59,9 +59,8 @@ function formatUntil(until?: string): string {
 
 function sentBytesLabel(): string {
   const date = today();
-  const bytes = getLedger()
-    .filter((entry) => isoDate(new Date(entry.ts)) === date)
-    .reduce((total, entry) => total + entry.bytesOut, 0);
+  const entries = getLedger().filter((entry) => isoDate(new Date(entry.ts)) === date);
+  const bytes = ledgerTotals(entries).bytesOut;
   if (bytes < 1024) return `${bytes} B sent today`;
   const kilobytes = bytes / 1024;
   return `${kilobytes < 10 ? kilobytes.toFixed(1) : Math.round(kilobytes)} KB sent today`;

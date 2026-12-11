@@ -23,6 +23,10 @@ const fixtures = vi.hoisted(() => ({
 
 vi.mock('../src/lib/ledger', () => ({
   getLedger: () => fixtures.ledgerEntries,
+  ledgerTotals: (source = fixtures.ledgerEntries) => ({
+    requests: source.length,
+    bytesOut: source.reduce((total, entry) => total + entry.bytesOut, 0),
+  }),
   subscribeLedger: (listener: () => void) => {
     fixtures.ledgerListeners.add(listener);
     return () => fixtures.ledgerListeners.delete(listener);
@@ -164,12 +168,20 @@ describe('PrivacyCenter', () => {
     await clickButton('Undo: Locked Instagram');
 
     expect(fixtures.restoreAction).toHaveBeenCalledWith('undo-1');
-    expect(host.textContent).not.toContain('Locked Instagram');
+    expect(host.querySelector('[aria-labelledby="aura-actions-title"]')?.textContent).not.toContain('Locked Instagram');
     expect(host.textContent).toContain('Locked Instagram undone.');
   });
 
   it('shows the verified audit badge and The Wall protections', async () => {
     await flush();
+    fixtures.auditRows.push({
+      id: 1,
+      ts: new Date(2026, 11, 11, 9, 40).getTime(),
+      action: 'consent.set',
+      detail: 'weather = on',
+      prev: 'genesis',
+      hash: 'audit-hash',
+    });
 
     expect(host.textContent).toContain('Audit log verified');
     for (const protection of [
@@ -184,6 +196,10 @@ describe('PrivacyCenter', () => {
     ]) {
       expect(host.textContent).toContain(protection);
     }
+
+    await clickButton('View audit log');
+    expect(host.textContent).toContain('consent.set');
+    expect(host.textContent).toContain('weather = on');
   });
 
   it('does not include forbidden security claims anywhere in app/src', () => {

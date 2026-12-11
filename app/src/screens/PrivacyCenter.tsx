@@ -4,7 +4,7 @@ import { get as getActions, loadEntries, subscribe as subscribeActions, undo } f
 import { restoreAction } from '../aura/auraBridge';
 import { toast } from '../components/Toast';
 import type { AppTab } from '../components/AppShell';
-import { getLedger, subscribeLedger, type LedgerEntry } from '../lib/ledger';
+import { getLedger, ledgerTotals, subscribeLedger, type LedgerEntry } from '../lib/ledger';
 import { isoDate, today } from '../lib/dates';
 import { getAudit, verifyAudit } from '../lib/vault';
 import type { ActionLog } from '../types';
@@ -52,7 +52,7 @@ export function PrivacyCenter({ onNavigate }: PrivacyCenterProps) {
     () => ledger.filter((entry) => isoDate(new Date(entry.ts)) === currentDate),
     [currentDate, ledger],
   );
-  const totalBytes = todayLedger.reduce((total, entry) => total + entry.bytesOut, 0);
+  const todayTotals = ledgerTotals(todayLedger);
   const todayActions = useMemo(
     () => actions
       .filter((entry) => isToday(entry.at))
@@ -132,9 +132,9 @@ export function PrivacyCenter({ onNavigate }: PrivacyCenterProps) {
     setShowAudit((visible) => !visible);
   }
 
-  const heroText = totalBytes === 0
+  const heroText = todayTotals.requests === 0
     ? 'No personal data left today'
-    : `${todayLedger.length} small requests · ${formatBytes(totalBytes)} in total`;
+    : `${todayTotals.requests} small requests · ${formatBytes(todayTotals.bytesOut)} in total`;
 
   return (
     <section className="aura-workspace aura-privacy-center" aria-labelledby="aura-privacy-title">
@@ -242,7 +242,7 @@ export function PrivacyCenter({ onNavigate }: PrivacyCenterProps) {
         <p className="muted">What AURA will never do:</p>
         <ul className="aura-privacy-wall-list">
           <li>Never reads your SMS.</li>
-          <li>Never touches banking or payment apps, including Google Pay, PhonePe, Paytm, BHIM, PayPal, and bank apps.</li>
+          <li>Never touches banking or payment apps, including Google Pay, PhonePe, Paytm, BHIM, PayPal, SBI, HDFC, ICICI, Axis, Kotak, IndusInd, IDFC, Canara, PNB, Federal, and other bank or payment apps.</li>
           <li>Never sends a message or email without your tap.</li>
           <li>Never sells or shares your data.</li>
           <li>Never uninstalls apps or changes them silently.</li>
