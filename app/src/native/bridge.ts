@@ -269,6 +269,7 @@ export async function runCommand(cmd: Command): Promise<NativeResult> {
       await Native.setAlarm({ hour: cmd.hour, minute: cmd.minute, label: cmd.label });
       return { ok: true, message: 'Alarm set. Check your Clock app.' };
     }
+    if (cmd.type !== 'event') return { ok: false, message: 'Use executeCommand for reminders.' };
     const [y, m, d] = cmd.date.split('-').map(Number);
     const startMillis = new Date(y, m - 1, d, cmd.hour, cmd.minute).getTime();
     await Native.addCalendarEvent({ title: cmd.title, startMillis });
