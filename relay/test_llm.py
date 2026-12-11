@@ -108,3 +108,12 @@ def test_oversized_context_rejected(monkeypatch):
     enable(monkeypatch)
     r = c.post("/v1/chat", headers=hdr(), json={"question": "hi", "context": "x" * 5000})
     assert r.status_code == 422
+
+
+def test_prompt_allows_general_questions(monkeypatch):
+    seen = []
+    enable(monkeypatch, seen=seen)
+    c.post("/v1/chat", json={**BODY, "question": "What diet should I follow?"}, headers=hdr())
+    system, _ = seen[-1]
+    assert "ANY everyday question" in system and "diet" in system
+    assert "Use ONLY the numbers" not in system

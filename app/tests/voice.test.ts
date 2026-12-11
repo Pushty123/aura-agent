@@ -57,3 +57,19 @@ describe('voice selection', () => {
     expect(isNaturalVoiceName('eSpeak Default')).toBe(false);
   });
 });
+
+describe('splitForSpeech', () => {
+  it('keeps short replies in one piece', async () => {
+    const { splitForSpeech } = await import('../src/voice/voice');
+    expect(splitForSpeech('Drink a glass of water now.')).toEqual(['Drink a glass of water now.']);
+  });
+  it('speaks the first sentence first and keeps every word', async () => {
+    const { splitForSpeech } = await import('../src/voice/voice');
+    const text = 'Aim for 8,000 steps a day. ' + 'Walk for ten minutes after each meal and take the stairs when you can. '.repeat(4);
+    const parts = splitForSpeech(text.trim());
+    expect(parts).toHaveLength(2);
+    expect(parts[0].startsWith('Aim for 8,000 steps a day.')).toBe(true);
+    expect(parts[0].length).toBeLessThanOrEqual(140);
+    expect(parts.join(' ')).toBe(text.trim());
+  });
+});

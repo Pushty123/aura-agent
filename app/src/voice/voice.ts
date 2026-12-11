@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { apiCall, getSession } from '../lib/account';
+import { apiCall, getSession, serverAwake, wakeServer } from '../lib/account';
 import { audit } from '../lib/vault';
 import { db } from '../lib/db';
 import { hasPermission } from '../lib/permissions';
@@ -222,6 +222,8 @@ export function speakable(text: string): string {
 
 let serverVoice: { on: boolean; at: number; reachable: boolean } | null = null;
 let current: HTMLAudioElement | null = null;
+/** Bumped on every stop or new reply, so an older reply never keeps talking. */
+let speakGen = 0;
 /** Why the last reply used the phone voice instead of ElevenLabs (shown in Ask). */
 let lastIssue: string | null = null;
 export const voiceIssue = () => lastIssue;
@@ -231,19 +233,48 @@ export async function cloudVoiceReady(): Promise<boolean> {
     lastIssue = 'Log in (☰ menu) to use the ElevenLabs voice. Using your phone voice for now.';
     return false;
   }
-  // Re-check every minute, so turning the server on later works without restarting AURA.
-  if (!serverVoice || Date.now() - serverVoice.at > 60_000) {
+  if (!serverAwake()) {
+    // The free server may be asleep (up to a minute to wake). Wake it in the
+    // background and use the phone voice now instead of making you wait.
+    void wakeServer().then((ok) => {
+      if (ok) serverVoice = null;
+    });
+    if (!serverVoice?.on) {
+      lastIssue = 'The AURA server is waking up. Using your phone voice for this reply.';
+      return false;
+    }
+  }
+  // Re-check every minute (or 15 s after a failure), so a server that comes back works quickly.
+  const maxAge = serverVoice?.reachable === false ? 15_000 : 60_000;
+  if (!serverVoice || Date.now() - serverVoice.at > maxAge) {
     try {
       const on = (await apiCall<{ enabled: boolean }>('/v1/voice/status', { method: 'GET', label: 'voice-status', timeoutMs: 4000 })).enabled;
       serverVoice = { on, at: Date.now(), reachable: true };
     } catch {
-      // Remember for a minute, so the next replies use the phone voice straight away.
       serverVoice = { on: false, at: Date.now(), reachable: false };
     }
   }
   if (!serverVoice.reachable) lastIssue = 'The AURA server is not reachable (same Wi-Fi? server running?). Using your phone voice.';
   else if (!serverVoice.on) lastIssue = 'ElevenLabs key is not set on the server (AURA_ELEVEN_KEY). Using your phone voice.';
   return serverVoice.on;
+}
+
+/**
+ * Split a reply so the first sentence can be spoken while the rest is still
+ * being generated. Short replies stay in one piece.
+ */
+export function splitForSpeech(text: string, first = 140): string[] {
+  if (text.length <= first + 40) return [text];
+  const sentences = text.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) ?? [text];
+  let head = '';
+  for (const s of sentences) {
+    if (head && head.length + s.length > first) break;
+    head += s;
+  }
+  head = head.trim();
+  const rest = text.slice(text.indexOf(head) + head.length).trim();
+  if (!head || !rest || head.length > first * 2) return [text];
+  return [head, rest];
 }
 
 function playToEnd(audio: HTMLAudioElement): Promise<void> {
@@ -264,6 +295,7 @@ export async function setAutoSpeak(on: boolean): Promise<void> {
 }
 
 export async function stopSpeaking(): Promise<void> {
+  speakGen += 1;
   current?.pause();
   current = null;
   try {
@@ -320,31 +352,51 @@ async function phoneVoice(text: string, s: VoiceStyle, deviceId?: string): Promi
   });
 }
 
+async function elevenAudio(text: string, voice: string, token: string): Promise<HTMLAudioElement> {
+  const r = await apiCall<{ audio: string; mime: string }>('/v1/voice/speak', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ text, voice }),
+    label: 'voice-speak (only the reply text)',
+    timeoutMs: 15_000,
+  });
+  const audio = new Audio(`data:${r.mime};base64,${r.audio}`);
+  audio.preload = 'auto';
+  return audio;
+}
+
 /** Speak text in the chosen voice (or character voice). Returns which voice was used. */
 export async function speak(text: string, characterId?: string): Promise<'eleven' | 'phone'> {
   const say = speakable(text);
   if (!say) return 'phone';
   await stopSpeaking();
+  const gen = ++speakGen;
   const choice = await getVoiceChoice();
   const s = resolveVoiceStyle(characterId, choice.preset);
   if ((await getAiConsent()) && (await cloudVoiceReady())) {
+    const parts = splitForSpeech(say);
+    let played = 0;
     try {
       const session = await getSession();
-      const r = await apiCall<{ audio: string; mime: string }>('/v1/voice/speak', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${session!.token}` },
-        body: JSON.stringify({ text: say, voice: s.eleven }),
-        label: 'voice-speak (only the reply text)',
-        timeoutMs: 12_000,
-      });
-      const audio = new Audio(`data:${r.mime};base64,${r.audio}`);
-      current = audio;
+      // Ask for every part at once: part 2 is generated while part 1 plays.
+      const pending = parts.map((p) => elevenAudio(p, s.eleven, session!.token));
+      pending.forEach((p) => p.catch(() => undefined));
+      for (const p of pending) {
+        const audio = await p;
+        if (gen !== speakGen) return 'eleven'; // stopped, or a newer reply started
+        current = audio;
+        await playToEnd(audio);
+        played += 1;
+      }
       await audit('voice', `Spoke a ${say.length}-character reply with ElevenLabs`);
       lastIssue = null;
-      await playToEnd(audio);
       return 'eleven';
     } catch (e) {
       lastIssue = `ElevenLabs did not work (${e instanceof Error ? e.message : 'unknown error'}). Using your phone voice.`;
+      if (gen !== speakGen) return 'phone';
+      // Finish whatever was not spoken yet with the phone voice.
+      await phoneVoice(parts.slice(played).join(' '), s, choice.deviceId);
+      return 'phone';
     }
   }
   await phoneVoice(say, s, choice.deviceId);
@@ -399,6 +451,49 @@ async function phoneListen(): Promise<Listener> {
   return { result, stop: () => rec.stop(), via: 'phone' };
 }
 
+/**
+ * Stop recording by itself once you stop talking (about 1.2 s of quiet after
+ * speech), instead of always waiting for the full time limit. Returns a cleanup.
+ */
+function watchSilence(stream: MediaStream, onSilence: () => void, quietMs = 1200, noSpeechMs = 7000): () => void {
+  const Ctx = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
+    ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) return () => undefined;
+  let ctx: AudioContext;
+  try {
+    ctx = new Ctx();
+  } catch {
+    return () => undefined;
+  }
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Uint8Array(analyser.fftSize);
+  const started = Date.now();
+  let heard = false;
+  let lastLoud = Date.now();
+  const tick = setInterval(() => {
+    analyser.getByteTimeDomainData(buf);
+    let sum = 0;
+    for (const v of buf) sum += ((v - 128) / 128) ** 2;
+    const rms = Math.sqrt(sum / buf.length);
+    if (rms > 0.04) {
+      heard = true;
+      lastLoud = Date.now();
+    }
+    const now = Date.now();
+    if ((heard && now - lastLoud > quietMs) || (!heard && now - started > noSpeechMs)) {
+      cleanup();
+      onSilence();
+    }
+  }, 100);
+  function cleanup() {
+    clearInterval(tick);
+    void ctx.close().catch(() => undefined);
+  }
+  return cleanup;
+}
+
 async function cloudListen(maxSeconds: number): Promise<Listener> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t)) ?? '';
@@ -407,10 +502,13 @@ async function cloudListen(maxSeconds: number): Promise<Listener> {
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const stopped = new Promise<void>((r) => (rec.onstop = () => r()));
   rec.start();
-  const timer = setTimeout(() => rec.state !== 'inactive' && rec.stop(), maxSeconds * 1000);
+  const stopRec = () => rec.state !== 'inactive' && rec.stop();
+  const timer = setTimeout(stopRec, maxSeconds * 1000);
+  const stopWatch = watchSilence(stream, stopRec);
   const result = (async () => {
     await stopped;
     clearTimeout(timer);
+    stopWatch();
     stream.getTracks().forEach((t) => t.stop());
     const blob = new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' });
     if (blob.size < 1500) return '';

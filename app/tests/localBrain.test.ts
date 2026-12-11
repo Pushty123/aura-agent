@@ -37,3 +37,17 @@ describe('built-in answers', () => {
     expect(localReply('who won the cricket match', days, [], D)).toBeNull();
   });
 });
+
+describe('general questions', () => {
+  it('answers a general diet question with advice, not a data report', () => {
+    const r = localReply('What diet should I take?', days, [], '2026-11-26');
+    expect(r?.meta).toMatch(/Built-in tip/);
+    expect(r?.text).toMatch(/protein/);
+  });
+  it('answers how many steps to aim for', () => {
+    expect(localReply('how many steps should I walk', days, [], '2026-11-26')?.text).toMatch(/10,000/);
+  });
+  it('still reports personal numbers for personal questions', () => {
+    expect(localReply('how much water did I drink today', days, [], '2026-11-26')?.meta ?? '').not.toMatch(/Built-in tip/);
+  });
+});
