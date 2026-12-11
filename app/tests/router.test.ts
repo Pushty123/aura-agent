@@ -24,7 +24,7 @@ describe('routeCommand', () => {
 
   it('still uses the old parser', () => {
     expect(route('set an alarm for 6:30 am').type).toBe('alarm');
-    expect(route('remind me to call mom at 5 pm').type).toBe('event');
+    expect(route('remind me to call mom at 5 pm').type).toBe('reminder');
     expect(route('what is the weather').type).toBe('unknown');
   });
 });

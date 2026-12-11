@@ -32,9 +32,9 @@ function edit(file, fn, note) {
 // 1. Plugin source + MainActivity
 const pkgDir = join(android, 'app', 'src', 'main', 'java', 'in', 'phoenix', 'aura');
 mkdirSync(pkgDir, { recursive: true });
-for (const f of ['AuraNativePlugin.kt', 'AuraWidgetProvider.kt', 'AppLimits.kt', 'PhoneSensors.kt', 'Reminders.kt']) copyFileSync(join(root, 'native-android', f), join(pkgDir, f));
+for (const f of ['AuraNativePlugin.kt', 'AuraWidgetProvider.kt', 'AppLimits.kt', 'PhoneSensors.kt', 'Reminders.kt', 'AuraControl.kt', 'AuraPhoneServices.kt']) copyFileSync(join(root, 'native-android', f), join(pkgDir, f));
 cpSync(join(root, 'native-android', 'res'), join(android, 'app', 'src', 'main', 'res'), { recursive: true });
-log.push('copied AuraNativePlugin.kt, AuraWidgetProvider.kt, AppLimits.kt, PhoneSensors.kt and widget resources');
+log.push('copied the AURA Kotlin files (plugin, widget, limits, sensors, reminders, phone control) and resources');
 const mainActivity = `package in.phoenix.aura;
 
 import android.os.Bundle;
@@ -118,6 +118,10 @@ edit(
       '<uses-permission android:name="android.permission.health.READ_EXERCISE" />',
       '<uses-feature android:name="android.hardware.camera" android:required="false" />',
       '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />',
+      // Phone control (Work 1): calendar for "next up", contacts for call tiers, Do Not Disturb per mode.
+      '<uses-permission android:name="android.permission.READ_CALENDAR" />',
+      '<uses-permission android:name="android.permission.READ_CONTACTS" />',
+      '<uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />',
     ];
     const missing = perms.filter((p) => !x.includes(p.match(/android:name="([^"]+)"/)[0]));
     if (missing.length) x = x.replace('<application', `${missing.map((p) => `    ${p}\n`).join('')}\n    <application`);
@@ -143,6 +147,30 @@ edit(
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+    </application>`,
+    );
+    // Phone control: Focus lock screen, app-lock service, notification holding, call filter.
+    // Always rewritten so updates reach older installs.
+    x = x.replace(/\s*<!-- AURA phone control -->[\s\S]*?<!-- \/AURA phone control -->/, '');
+    x = x.replace(
+      '</application>',
+      `    <!-- AURA phone control -->
+        <activity android:name=".FocusBlockActivity" android:exported="false" android:excludeFromRecents="true"
+            android:launchMode="singleTask" android:taskAffinity="in.phoenix.aura.focus" android:theme="@style/AppTheme.NoActionBar" />
+        <service android:name=".FocusAccessibilityService" android:exported="false" android:label="@string/aura_focus_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/aura_focus_accessibility" />
+        </service>
+        <service android:name=".AuraNotificationListener" android:exported="false" android:label="AURA notification digest"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+        <service android:name=".AuraCallScreener" android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter><action android:name="android.telecom.CallScreeningService" /></intent-filter>
+        </service>
+        <!-- /AURA phone control -->
     </application>`,
     );
     // Home-screen widget. Always rewritten so older installs get the fixed entry:
