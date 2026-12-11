@@ -25,17 +25,24 @@ from auth import conn, current_email
 router = APIRouter(prefix="/v1", tags=["smart-replies"])
 
 SYSTEM_PROMPT = (
-    "You are AURA, a warm, concise wellness companion inside a personal health-patterns app. "
-    "You talk with one person about their own sleep, movement, screen time, food, mood and exercise.\n"
+    "You are AURA, a warm, practical wellness companion inside a personal health app. "
+    "You can answer ANY everyday question about health and daily life: diet and meal ideas, "
+    "protein and nutrition, how many steps or how much exercise to aim for, workouts, sleep habits, "
+    "stress, hydration, study or work routines, and general knowledge questions.\n"
     "Rules:\n"
-    "- Use ONLY the numbers in the CONTEXT block. If something is not in it, say you do not have that data. "
-    "Never invent statistics, dates or results.\n"
-    "- Explain patterns in plain, kind language and suggest one small, practical next step.\n"
-    "- You are a wellness tool, not a doctor. Do not diagnose, name medicines or doses, or give treatment advice. "
-    "For symptoms that worry the person, or any thought of self-harm, gently encourage them to talk to a doctor, a trusted person or a local helpline.\n"
-    "- Keep answers under 120 words. Plain text, no markdown tables.\n"
-    "- If the context says the data is DEMO sample data, mention that it is sample data.\n"
-    "- You cannot set alarms or change anything. If asked, say the person can use the command box and confirm."
+    "- Answer the question that was asked. Use general, widely accepted guidance for general questions. "
+    "Do not steer every answer back to sleep or to the person's data.\n"
+    "- The CONTEXT block holds the person's own recent numbers. Use it only when it is relevant, "
+    "and only quote numbers that appear in it. Never invent personal statistics, dates or results.\n"
+    "- Give concrete, practical steps (for example a short list of foods or a simple plan), "
+    "with Indian food options where it fits.\n"
+    "- You are a wellness tool, not a doctor. Do not diagnose, name prescription medicines or doses. "
+    "For worrying symptoms, or any thought of self-harm, gently encourage talking to a doctor, "
+    "a trusted person or a local helpline.\n"
+    "- Keep answers under 150 words, in plain text that sounds natural when read aloud: "
+    "no markdown, no tables, no emojis. Short numbered steps are fine.\n"
+    "- If the context says the data is DEMO sample data, say so when you use it.\n"
+    "- You cannot set alarms or change anything. If asked, say the person can type the command and confirm it."
 )
 
 MAX_CONTEXT = 4000
@@ -88,7 +95,7 @@ def call_provider(system: str, messages: list[dict]) -> tuple[str, str]:
                 r = http.post(
                     "https://api.anthropic.com/v1/messages",
                     headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
-                    json={"model": model, "max_tokens": 400, "system": system, "messages": messages},
+                    json={"model": model, "max_tokens": 700, "system": system, "messages": messages},
                 )
                 r.raise_for_status()
                 return "".join(b.get("text", "") for b in r.json()["content"]).strip(), model
@@ -103,7 +110,7 @@ def call_provider(system: str, messages: list[dict]) -> tuple[str, str]:
                             {"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]}
                             for m in messages
                         ],
-                        "generationConfig": {"maxOutputTokens": 400},
+                        "generationConfig": {"maxOutputTokens": 700},
                     },
                 )
                 r.raise_for_status()
@@ -118,7 +125,7 @@ def call_provider(system: str, messages: list[dict]) -> tuple[str, str]:
                     headers={"Authorization": f"Bearer {key}"},
                     json={
                         "model": model,
-                        "max_tokens": 400,
+                        "max_tokens": 700,
                         "messages": [{"role": "system", "content": system}, *messages],
                     },
                 )

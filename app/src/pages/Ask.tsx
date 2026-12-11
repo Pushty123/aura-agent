@@ -62,7 +62,8 @@ export function Ask({ days }: { days: DayRecord[] }) {
   const [text, setText] = useState('');
   const [thinking, setThinking] = useState(false);
   const [smartOn, setSmartOn] = useState(false);
-  const [serverReady, setServerReady] = useState(false);
+  /** null while the server is being woken up and checked. */
+  const [serverReady, setServerReady] = useState<boolean | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
@@ -83,7 +84,9 @@ export function Ask({ days }: { days: DayRecord[] }) {
   }, []);
 
   const context = useMemo(() => buildContext(days, profile, workouts, symptoms), [days, profile, workouts, symptoms]);
-  const smartActive = smartOn && serverReady && loggedIn;
+  // Try the AI whenever it is switched on and you are logged in. A sleeping server
+  // is woken up instead of silently falling back to the built-in answers.
+  const smartActive = smartOn && loggedIn && serverReady !== false;
 
   const questions = useMemo(
     () => [
@@ -154,6 +157,9 @@ export function Ask({ days }: { days: DayRecord[] }) {
 
   function localAnswer(q: string) {
     const lower = q.toLowerCase();
+    // General advice ("what diet should I follow?") wins over the personal-data reports.
+    const tip = localReply(q, days, food, today());
+    if (tip?.meta.startsWith('Built-in tip')) return tip;
     const hit =
       questions.find((x) => x.q.toLowerCase() === lower) ??
       (/sleep|slept|bed/.test(lower) && /hurt|affect|bad|why|cause/.test(lower)
@@ -198,7 +204,15 @@ export function Ask({ days }: { days: DayRecord[] }) {
       return;
     }
 
-    if (smartActive) {
+    let useSmart = smartActive;
+    if (smartOn && loggedIn && serverReady === false) {
+      // The server was asleep or offline earlier: try once more before giving up.
+      setServerReady(null);
+      useSmart = await smartStatus();
+      setServerReady(useSmart);
+    }
+
+    if (useSmart) {
       addMessages(userMsg);
       setThinking(true);
       try {
@@ -288,6 +302,7 @@ export function Ask({ days }: { days: DayRecord[] }) {
     if (on) {
       // Check again now: the server or login may have changed since the screen opened.
       setLoggedIn(!!(await getSession()));
+      setServerReady(null);
       setServerReady(await smartStatus());
     }
   }
@@ -311,7 +326,8 @@ export function Ask({ days }: { days: DayRecord[] }) {
           </label>
         </div>
         {smartOn && !loggedIn && <p className="xs">Log in from the menu to use smart replies.</p>}
-        {smartOn && loggedIn && !serverReady && <p className="xs">The AI server isn&apos;t reachable right now, so built-in answers are used.</p>}
+        {smartOn && loggedIn && serverReady === null && <p className="xs">Waking up the AI server. The first answer can take up to a minute.</p>}
+        {smartOn && loggedIn && serverReady === false && <p className="xs">The AI server isn&apos;t reachable right now, so built-in answers are used.</p>}
         <details>
           <summary className="xs muted">What is shared?</summary>
           <pre className="xs" style={{ whiteSpace: 'pre-wrap', margin: '8px 0 0' }}>{context}</pre>

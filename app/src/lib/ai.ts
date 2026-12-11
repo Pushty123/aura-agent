@@ -1,5 +1,5 @@
 import { db } from './db';
-import { AccountError, apiCall, getSession } from './account';
+import { AccountError, apiCall, getSession, wakeServer } from './account';
 import { audit } from './vault';
 import { balanceScore } from '../insights/balance';
 import { runInsights } from '../insights/engine';
@@ -106,7 +106,9 @@ export interface Turn {
 
 export async function smartStatus(): Promise<boolean> {
   try {
-    return (await apiCall<{ enabled: boolean }>('/v1/chat/status', { method: 'GET', label: 'smart-reply-status', timeoutMs: 4000 })).enabled;
+    // Wake the (possibly sleeping) server first instead of giving up after a few seconds.
+    if (!(await wakeServer())) return false;
+    return (await apiCall<{ enabled: boolean }>('/v1/chat/status', { method: 'GET', label: 'smart-reply-status', timeoutMs: 8000 })).enabled;
   } catch {
     return false;
   }
@@ -120,7 +122,8 @@ export async function askSmart(question: string, history: Turn[], context: strin
     headers: { Authorization: `Bearer ${session.token}` },
     body: JSON.stringify({ question, context, history: history.slice(-6) }),
     label: 'smart-reply (summary of patterns only: no raw records, no identity)',
-    timeoutMs: 25_000,
+    // Long enough to survive the server waking up from sleep.
+    timeoutMs: 70_000,
   });
   await audit('smart-reply', `Asked a question (${question.length} chars) with a ${context.length}-char summary`);
   return r.reply;

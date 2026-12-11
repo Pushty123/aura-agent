@@ -29,6 +29,30 @@ export function localReply(q: string, days: DayRecord[], food: FoodEntry[], date
     return { text: `Hi! Ask me about your sleep, steps, screen time, water, mood or food, or tell me how you feel. Thought for today: ${thoughtFor(date)}`, meta: 'Built-in answer' };
   if (/^(thanks|thank you|thx|ok|okay|cool|nice)\b/.test(t)) return { text: "You're welcome! Small steps every day.", meta: 'Built-in answer' };
 
+  // General "what should I do" questions (not about the person's own numbers) get
+  // general guidance instead of a report on their data.
+  const general = !/\b(my|i|me|i'm|im|today|yesterday|this week|last week)\b/.test(t) || /\b(should|suggest|tips?|ideas?|best|healthy|recommend|improve)\b/.test(t);
+  if (general && /\b(diet|meal|food|eat|nutrition|protein)\b/.test(t))
+    return {
+      text: 'A simple balanced plate: half vegetables, a quarter protein (dal, eggs, paneer, curd, chicken or sprouts) and a quarter whole grains (roti, brown rice, oats). Add a fruit a day, drink about 8 glasses of water, and keep fried snacks, sweets and sugary drinks occasional. For weight loss, eat a little less of the grains, not the protein.',
+      meta: 'Built-in tip · general guidance, not medical advice',
+    };
+  if (general && /\b(steps?|walk|walking)\b/.test(t))
+    return {
+      text: 'Aim for 7,000 to 10,000 steps a day. If you are far below that, add about 1,000 steps a week: a 10-minute walk after each meal, taking the stairs, and walking while you are on calls all add up quickly.',
+      meta: 'Built-in tip · general guidance, not medical advice',
+    };
+  if (general && /\b(exercise|workout|fitness|gym)\b/.test(t))
+    return {
+      text: 'Adults do well with about 150 minutes of brisk activity a week (30 minutes, 5 days) plus strength exercises like squats, push-ups or planks on 2 days. Start small, warm up for 5 minutes, and rest if anything hurts.',
+      meta: 'Built-in tip · general guidance, not medical advice',
+    };
+  if (general && /\b(sleep|insomnia)\b/.test(t) && /\b(how|tips?|better|improve|should)\b/.test(t))
+    return {
+      text: 'For better sleep: keep the same bed and wake time every day, stop screens 30 minutes before bed, avoid tea or coffee after 4 pm, keep the room dark and cool, and aim for 7 to 9 hours.',
+      meta: 'Built-in tip · general guidance, not medical advice',
+    };
+
   if (/screen|phone|mobile|scroll|instagram|youtube|reels|app usage/.test(t)) {
     const s = avg(week.map((d) => d.screenMinutes));
     const late = avg(week.map((d) => d.lateScreenMin));

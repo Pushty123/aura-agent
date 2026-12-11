@@ -57,3 +57,15 @@ def test_rate_limit(monkeypatch):
     h = {"Authorization": f"Bearer {auth.make_token('rate@x.com')}"}
     codes = [c.post("/v1/voice/speak", json={"text": "hi"}, headers=h).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
+
+
+def test_eleven_errors_are_explained():
+    import httpx
+
+    def resp(code, detail):
+        return httpx.Response(code, json={"detail": detail})
+
+    assert "blocked" in voice.eleven_error(resp(401, {"status": "detected_unusual_activity"}), "speak").detail
+    assert "wrong or expired" in voice.eleven_error(resp(401, {"status": "invalid_api_key"}), "speak").detail
+    assert "credits" in voice.eleven_error(resp(401, {"status": "quota_exceeded"}), "speak").detail
+    assert "HTTP 500" in voice.eleven_error(resp(500, "boom"), "speak").detail

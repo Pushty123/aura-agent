@@ -93,6 +93,31 @@ export async function apiCall<T>(path: string, init: RequestInit & { label: stri
   return data as T;
 }
 
+let waking: Promise<boolean> | null = null;
+let awakeAt = 0;
+
+/**
+ * The free Render server sleeps after 15 minutes without visitors and needs up
+ * to a minute to wake. Call this early (e.g. when Ask opens) so the AI and the
+ * ElevenLabs voice are ready by the time they are needed. Sends no personal data.
+ */
+export function wakeServer(): Promise<boolean> {
+  if (Date.now() - awakeAt < 5 * 60_000) return Promise.resolve(true);
+  waking ??= apiCall<{ ok: boolean }>('/health', { method: 'GET', label: 'server-wake-up (no data)', timeoutMs: 75_000 })
+    .then((r) => {
+      if (r.ok) awakeAt = Date.now();
+      return !!r.ok;
+    })
+    .catch(() => false)
+    .finally(() => {
+      waking = null;
+    });
+  return waking;
+}
+
+/** True if the server answered recently, so a short time limit is safe. */
+export const serverAwake = (): boolean => Date.now() - awakeAt < 5 * 60_000;
+
 export interface RegisterResult {
   email: string;
   emailed: boolean;
