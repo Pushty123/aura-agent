@@ -12,7 +12,7 @@ import {
   getNextUp,
   type NextUp,
 } from '../aura/auraBridge';
-import { ledgerTotals, subscribeLedger } from '../lib/ledger';
+import { getLedger, subscribeLedger } from '../lib/ledger';
 import { isoDate, today } from '../lib/dates';
 import type { CallLogEntry, HeldNotification, ModeConfig } from '../types';
 
@@ -57,7 +57,11 @@ function formatUntil(until?: string): string {
   return `${displayHour}${minute ? `:${String(minute).padStart(2, '0')}` : ''} ${suffix}`;
 }
 
-function sentBytesLabel(bytes: number): string {
+function sentBytesLabel(): string {
+  const date = today();
+  const bytes = getLedger()
+    .filter((entry) => isoDate(new Date(entry.ts)) === date)
+    .reduce((total, entry) => total + entry.bytesOut, 0);
   if (bytes < 1024) return `${bytes} B sent today`;
   const kilobytes = bytes / 1024;
   return `${kilobytes < 10 ? kilobytes.toFixed(1) : Math.round(kilobytes)} KB sent today`;
@@ -89,7 +93,7 @@ function loadHomeData(): Promise<[ModeConfig, CallLogEntry[], HeldNotification[]
 export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomeProps) {
   const me = useMe();
   const [home, setHome] = useState<HomeData>(() => ({ ...getHomeFallback(), briefingPlayed: false }));
-  const [bytesOut, setBytesOut] = useState(() => ledgerTotals().bytesOut);
+  const [sentToday, setSentToday] = useState(sentBytesLabel);
   const [error, setError] = useState('');
   const [date] = useState(() => new Date());
 
@@ -109,7 +113,7 @@ export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomePr
 
     void refresh();
     const unsubscribeActions = subscribeActions(() => void refresh());
-    const unsubscribeLedger = subscribeLedger(() => setBytesOut(ledgerTotals().bytesOut));
+    const unsubscribeLedger = subscribeLedger(() => setSentToday(sentBytesLabel()));
     return () => {
       active = false;
       unsubscribeActions();
@@ -138,7 +142,7 @@ export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomePr
     },
     {
       label: 'Privacy',
-      detail: sentBytesLabel(bytesOut),
+      detail: sentToday,
       destination: 'privacy' as const,
       icon: ShieldCheck,
     },

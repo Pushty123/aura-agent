@@ -1382,6 +1382,24 @@ button.aura-briefing-tile { width: 100%; font: inherit; cursor: pointer; }
 .aura-privacy-card h3 { margin: 2px 0; }
 .aura-privacy-card p { margin: 0; color: var(--aura-muted); }
 .aura-privacy-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.aura-privacy-hero { display: grid; gap: 8px; }
+.aura-privacy-hero p, .aura-privacy-hero h3 { margin: 0; }
+.aura-privacy-hero h3 { font-size: clamp(1.35rem, 4vw, 1.8rem); letter-spacing: -0.025em; }
+.aura-privacy-list, .aura-privacy-wall-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.aura-privacy-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.aura-privacy-row-meta { color: var(--aura-muted); font-size: 0.82rem; }
+.aura-privacy-expand { justify-self: start; }
+.aura-privacy-audit { display: grid; justify-items: start; gap: 12px; }
+.aura-privacy-audit.warning { border-color: var(--aura-warn); }
+.aura-privacy-audit-status { display: flex; align-items: center; gap: 8px; }
+.aura-privacy-audit-status > svg { color: var(--aura-primary); }
+.aura-privacy-audit.warning .aura-privacy-audit-status > svg { color: var(--aura-warn); }
+.aura-privacy-audit-list { width: 100%; }
+.aura-privacy-wall-list { list-style: disc; padding-left: 1.25rem; }
+.aura-privacy-links { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+  .aura-privacy-list li { align-items: flex-start; flex-direction: column; }
+}
 @media (max-width: 600px) {
   .aura-mode-list, .aura-activity-grid, .aura-privacy-grid { grid-template-columns: 1fr; }
   .aura-calls-heading, .aura-calls-section-heading { align-items: flex-start; flex-direction: column; }

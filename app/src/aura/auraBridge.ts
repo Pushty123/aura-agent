@@ -24,6 +24,7 @@ interface AuraNativePlugin {
 
 const Native = registerPlugin<AuraNativePlugin>('AuraNative');
 const native = (): boolean => Capacitor.isNativePlatform();
+const undoCallbacks = new Map<string, () => Promise<void>>();
 
 type NativeResult<T> = { implemented: true; value: T } | { implemented: false };
 
@@ -60,7 +61,12 @@ function makeId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `aura-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-async function logAction(kind: string, detail: string, undo?: ActionLog['undo']): Promise<void> {
+async function logAction(
+  kind: string,
+  detail: string,
+  undo?: ActionLog['undo'],
+  restore?: () => Promise<void>,
+): Promise<void> {
   const entry: ActionLog = {
     id: makeId(),
     at: new Date().toISOString(),
@@ -69,6 +75,15 @@ async function logAction(kind: string, detail: string, undo?: ActionLog['undo'])
     ...(undo ? { undo } : {}),
   };
   await recordAction(entry);
+  if (undo && restore) undoCallbacks.set(undo.token, restore);
+}
+
+export async function restoreAction(token: string): Promise<boolean> {
+  const restore = undoCallbacks.get(token);
+  if (!restore) return false;
+  await restore();
+  undoCallbacks.delete(token);
+  return true;
 }
 
 async function recordAction(entry: ActionLog): Promise<void> {
@@ -180,11 +195,19 @@ export function getNextUp(): NextUp {
 export async function setMode(modeConfig: ModeConfig): Promise<void> {
   const setNativeMode = Native.setMode;
   await callNative('setMode', setNativeMode ? () => setNativeMode({ modeConfig }) : undefined);
-  const previousName = activeMode.name;
+  const previousMode = { ...activeMode, apps: [...activeMode.apps] };
+  const previousName = previousMode.name;
   activeMode = { ...modeConfig, apps: [...modeConfig.apps] };
   await logAction('mode.change', `Mode changed to ${modeConfig.name}`, {
     label: `Return to ${previousName}`,
     token: makeId(),
+  }, async () => {
+    const restoreNativeMode = Native.setMode;
+    await callNative(
+      'setMode',
+      restoreNativeMode ? () => restoreNativeMode({ modeConfig: previousMode }) : undefined,
+    );
+    activeMode = { ...previousMode, apps: [...previousMode.apps] };
   });
 }
 
@@ -202,6 +225,7 @@ export async function getActiveMode(): Promise<ModeConfig> {
 }
 
 export async function setFocusTier(apps: string[], tier: FocusTier, until?: string): Promise<void> {
+  const previousMode = { ...activeMode, apps: [...activeMode.apps] };
   const setNativeFocusTier = Native.setFocusTier;
   await callNative(
     'setFocusTier',
@@ -213,6 +237,19 @@ export async function setFocusTier(apps: string[], tier: FocusTier, until?: stri
   await logAction('focus.tier', `Focus tier ${tier} set for ${apps.join(', ') || 'all apps'}`, {
     label: 'Undo focus change',
     token: makeId(),
+  }, async () => {
+    const restoreNativeFocusTier = Native.setFocusTier;
+    await callNative(
+      'setFocusTier',
+      restoreNativeFocusTier
+        ? () => restoreNativeFocusTier({
+          apps: previousMode.apps,
+          tier: previousMode.focusTier,
+          ...(previousMode.until ? { until: previousMode.until } : {}),
+        })
+        : undefined,
+    );
+    activeMode = { ...previousMode, apps: [...previousMode.apps] };
   });
 }
 
@@ -244,6 +281,25 @@ export async function setContactTier(
     {
       label: `Undo ${contact?.name ?? contactId} tier`,
       token: undoToken,
+    },
+    async () => {
+      const restoreNativeContactTier = Native.setContactTier;
+      await callNative(
+        'setContactTier',
+        restoreNativeContactTier
+          ? () => restoreNativeContactTier({
+            contactId,
+            tier: previousTier,
+            ...(previousAutoReply === undefined ? {} : { autoReply: previousAutoReply }),
+          })
+          : undefined,
+      );
+      contactTiers[contactId] = previousTier;
+      if (contact) {
+        contact.tier = previousTier;
+        if (previousAutoReply === undefined) delete contact.autoReply;
+        else contact.autoReply = previousAutoReply;
+      }
     },
   );
   return {
