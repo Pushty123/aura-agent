@@ -1,0 +1,29 @@
+.focus-design-section { display: grid; justify-items: start; gap: 14px; }
+.focus-tier-strip { display: flex; flex-wrap: wrap; gap: 8px; }
+.focus-tier-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--ds-border);
+  border-radius: 12px;
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font: inherit;
+  cursor: pointer;
+}
+.focus-tier-button.selected { border-color: var(--ds-primary); box-shadow: 0 0 0 1px var(--ds-primary); }
+.focus-tier-button.work-two { color: var(--ds-muted); opacity: 0.68; }
+.focus-tier-w2 { padding: 2px 5px; border-radius: 5px; background: rgba(164, 174, 167, 0.18); font-size: 0.65rem; font-weight: 750; }
+.focus-preview-frame {
+  position: relative;
+  width: min(360px, 100%);
+  aspect-ratio: 6 / 13;
+  overflow: hidden;
+  border: 1px solid var(--ds-border);
+  border-radius: 28px;
+  background: #070f0d;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+}
+.focus-preview-actions { display: flex; flex-wrap: wrap; gap: 8px; }

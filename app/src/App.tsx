@@ -1,27 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { isUnlocked, lock, vaultExists } from './lib/vault';
 import { loadThemePreference, saveThemePreference, type ThemePreference } from './lib/theme';
 import { Unlock } from './pages/Unlock';
 import { Account } from './pages/Account';
-import { Dashboard } from './pages/Dashboard';
-import { CheckIn } from './pages/CheckIn';
-import { Food } from './pages/Food';
-import { Goals } from './pages/Goals';
-import { PlanGoals } from './pages/PlanGoals';
-import { BucketList } from './pages/BucketList';
-import { Ask } from './pages/Ask';
-import { VaultPage } from './pages/VaultPage';
-import { About } from './pages/About';
-import { Profile } from './pages/Profile';
-import { Health } from './pages/Health';
-import { Report } from './pages/Report';
-import { Exercise } from './pages/Exercise';
-import { PhoneData } from './pages/PhoneData';
-import { AppUsage } from './pages/AppUsage';
-import { Me } from './pages/Me';
 import { Design } from './pages/Design';
-import { PermissionsPage } from './pages/Permissions';
-import { Routine } from './pages/Routine';
 import { syncPhoneData } from './sync/phoneSync';
 import { applyQueuedActions, initNotificationActions } from './reminders/actions';
 import { Toast, toast } from './components/Toast';
@@ -32,9 +14,14 @@ import { loadDays } from './lib/store';
 import { startAutoLock } from './lib/autolock';
 import { getLockAfter, lockLabel } from './lib/security';
 import { AppShell, type AppTab } from './components/AppShell';
+import { AuraHome, auraHomeRoute } from './screens/AuraHome';
+import { Modes } from './screens/Modes';
+import { Activity, type ActivitySection } from './screens/Activity';
+import { HealthHub, type HealthSection } from './screens/HealthHub';
+import { PrivacyCenter } from './screens/PrivacyCenter';
 import type { DayRecord } from './types';
 import type { ActionPerformed } from '@capacitor/local-notifications';
-import { addNotificationActionListener } from './native/bridge';
+import { addNotificationActionListener, runCommand } from './native/bridge';
 import {
   loadRoutineItems,
   loadRoutineResponses,
@@ -54,6 +41,25 @@ import {
 } from './reminders/water';
 import { patchDay } from './lib/store';
 import { today } from './lib/dates';
+import { VoiceSheet } from './components/VoiceSheet';
+import { PermissionOnboarding } from './screens/PermissionOnboarding';
+import { shouldShowPermissionOnboarding } from './aura/auraBridge';
+
+const Report = lazy(() => import('./pages/Report').then(({ Report: screen }) => ({ default: screen })));
+const Dashboard = lazy(() => import('./pages/Dashboard').then(({ Dashboard: screen }) => ({ default: screen })));
+const CheckIn = lazy(() => import('./pages/CheckIn').then(({ CheckIn: screen }) => ({ default: screen })));
+const Goals = lazy(() => import('./pages/Goals').then(({ Goals: screen }) => ({ default: screen })));
+const PlanGoals = lazy(() => import('./pages/PlanGoals').then(({ PlanGoals: screen }) => ({ default: screen })));
+const BucketList = lazy(() => import('./pages/BucketList').then(({ BucketList: screen }) => ({ default: screen })));
+const Ask = lazy(() => import('./pages/Ask').then(({ Ask: screen }) => ({ default: screen })));
+const VaultPage = lazy(() => import('./pages/VaultPage').then(({ VaultPage: screen }) => ({ default: screen })));
+const About = lazy(() => import('./pages/About').then(({ About: screen }) => ({ default: screen })));
+const Profile = lazy(() => import('./pages/Profile').then(({ Profile: screen }) => ({ default: screen })));
+const PhoneData = lazy(() => import('./pages/PhoneData').then(({ PhoneData: screen }) => ({ default: screen })));
+const AppUsage = lazy(() => import('./pages/AppUsage').then(({ AppUsage: screen }) => ({ default: screen })));
+const Me = lazy(() => import('./pages/Me').then(({ Me: screen }) => ({ default: screen })));
+const PermissionsPage = lazy(() => import('./pages/Permissions').then(({ PermissionsPage: screen }) => ({ default: screen })));
+const Routine = lazy(() => import('./pages/Routine').then(({ Routine: screen }) => ({ default: screen })));
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -70,15 +76,29 @@ export function App() {
     }
   });
   const [unlocked, setUnlocked] = useState(false);
+  const [permissionOnboarding, setPermissionOnboarding] = useState<'checking' | 'first-run' | 'done' | 'error'>('checking');
+  const [permissionOnboardingError, setPermissionOnboardingError] = useState('');
   const [replayIntro, setReplayIntro] = useState(false);
   const [idleLocked, setIdleLocked] = useState(false);
-  const [tab, setTab] = useState<AppTab>('dashboard');
+  const [tab, setTab] = useState<AppTab>('aura-home');
+  const [activitySection, setActivitySection] = useState<ActivitySection>('Calls');
+  const [healthSection, setHealthSection] = useState<HealthSection>('Food');
   const [days, setDays] = useState<DayRecord[]>([]);
-  const [theme, setTheme] = useState<ThemePreference>('system');
+  const [theme, setTheme] = useState<ThemePreference>('dark');
   const [themeVaultReady, setThemeVaultReady] = useState(false);
   const [pendingNotificationAction, setPendingNotificationAction] = useState<ActionPerformed | null>(null);
   const [notificationError, setNotificationError] = useState('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const themeTouchedWhileLocked = useRef(false);
+
+  const navigateToTab = useCallback((destination: AppTab) => {
+    if (destination === 'food' || destination === 'exercise' || destination === 'health') {
+      setHealthSection(destination === 'food' ? 'Food' : destination === 'exercise' ? 'Exercise' : 'Health');
+      setTab('health-hub');
+      return;
+    }
+    setTab(destination);
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -221,6 +241,23 @@ export function App() {
   useEffect(() => {
     if (unlocked) void refresh();
   }, [unlocked, refresh]);
+
+  useEffect(() => {
+    if (!unlocked) return;
+    let active = true;
+    setPermissionOnboarding('checking');
+    setPermissionOnboardingError('');
+    void shouldShowPermissionOnboarding().then((shouldShow) => {
+      if (active) setPermissionOnboarding(shouldShow ? 'first-run' : 'done');
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setPermissionOnboardingError(error instanceof Error ? error.message : 'Could not check permission onboarding.');
+      setPermissionOnboarding('error');
+    });
+    return () => {
+      active = false;
+    };
+  }, [unlocked]);
 
   useEffect(() => {
     if (!unlocked) return;
@@ -394,13 +431,21 @@ export function App() {
     );
   }
 
+  if (permissionOnboarding === 'checking') {
+    return (
+      <div className="unlock-screen">
+        <p className="muted">Opening your encrypted vault…</p>
+      </div>
+    );
+  }
+
   const hasDemo = days.some((d) => d.source === 'demo');
 
   return (
     <AvatarProvider>
     <AppShell
       tab={tab}
-      onTabChange={setTab}
+      onTabChange={navigateToTab}
       theme={theme}
       onToggleTheme={toggleTheme}
       onLock={() => {
@@ -409,46 +454,74 @@ export function App() {
       }}
       hasDemo={hasDemo}
     >
-      {tab === 'dashboard' && <Dashboard days={days} onChange={refresh} onNavigate={setTab} />}
-      {tab === 'report' && <Report days={days} onNavigate={setTab} />}
-      {tab === 'checkin' && <CheckIn days={days} onChange={refresh} />}
-      {tab === 'food' && <Food />}
-      {tab === 'goals' && <Goals days={days} onChange={refresh} />}
-      {tab === 'plan-goals' && <PlanGoals onNavigate={setTab} />}
-      {tab === 'bucket-list' && <BucketList onNavigate={setTab} />}
-      {tab === 'exercise' && <Exercise />}
-      {tab === 'health' && <Health days={days} />}
-      {tab === 'phone' && <PhoneData days={days} onChange={refresh} />}
-      {tab === 'apps' && <AppUsage />}
-      {tab === 'me' && (
-        <Me
-          onOpen={setTab}
-          theme={theme}
-          onThemeChange={setTheme}
-          onLock={() => {
-            lock();
-            setUnlocked(false);
-          }}
-        />
-      )}
-      {tab === 'ask' && <Ask days={days} />}
-      {tab === 'vault' && (
-        <VaultPage
-          onChange={refresh}
-          onDeleted={() => {
-            setExists(false);
-            setUnlocked(false);
-            setDays([]);
-            setTab('dashboard');
-          }}
-        />
-      )}
-      {tab === 'profile' && <Profile />}
-      {tab === 'permissions' && <PermissionsPage onChanged={refresh} />}
-      {tab === 'routine' && <Routine onOpenPermissions={() => setTab('permissions')} />}
-      {notificationError && <div className="status-banner error" role="alert">{notificationError}</div>}
-      {tab === 'about' && <About onReplayIntro={() => setReplayIntro(true)} />}
+      <Suspense fallback={<p className="muted" role="status">Loading screen…</p>}>
+        {tab === 'aura-home' && (
+          <AuraHome
+            onOpenVoice={() => setVoiceOpen(true)}
+            onOpenBriefing={() => {
+              setActivitySection('Briefing');
+              setTab('activity');
+            }}
+            days={days}
+            onNavigate={(destination) => {
+              const route = auraHomeRoute(destination);
+              if (route.tab === 'activity' && route.section) setActivitySection(route.section);
+              if (route.tab === 'health-hub') setHealthSection(route.section);
+              navigateToTab(route.tab);
+            }}
+          />
+        )}
+        {tab === 'modes' && <Modes />}
+        {tab === 'activity' && <Activity section={activitySection} onSectionChange={setActivitySection} />}
+        {tab === 'health-hub' && <HealthHub section={healthSection} onSectionChange={setHealthSection} days={days} />}
+        {tab === 'privacy' && <PrivacyCenter onNavigate={setTab} />}
+        {tab === 'dashboard' && <Dashboard days={days} onChange={refresh} onNavigate={navigateToTab} onOpenVoice={() => setVoiceOpen(true)} />}
+        {tab === 'report' && <Report days={days} onNavigate={navigateToTab} />}
+        {tab === 'checkin' && <CheckIn days={days} onChange={refresh} />}
+        {tab === 'goals' && <Goals days={days} onChange={refresh} />}
+        {tab === 'plan-goals' && <PlanGoals onNavigate={setTab} />}
+        {tab === 'bucket-list' && <BucketList onNavigate={setTab} />}
+        {tab === 'phone' && <PhoneData days={days} onChange={refresh} />}
+        {tab === 'apps' && <AppUsage />}
+        {tab === 'me' && (
+          <Me
+            onOpen={setTab}
+            theme={theme}
+            onThemeChange={setTheme}
+            onLock={() => {
+              lock();
+              setUnlocked(false);
+            }}
+          />
+        )}
+        {tab === 'ask' && <Ask days={days} />}
+        {tab === 'vault' && (
+          <VaultPage
+            onChange={refresh}
+            onDeleted={() => {
+              setExists(false);
+              setUnlocked(false);
+              setDays([]);
+              setTab('aura-home');
+            }}
+          />
+        )}
+        {tab === 'profile' && <Profile />}
+        {tab === 'permissions' && <PermissionsPage onChanged={refresh} />}
+        {tab === 'routine' && <Routine onOpenPermissions={() => setTab('permissions')} />}
+        {notificationError && <div className="status-banner error" role="alert">{notificationError}</div>}
+        {permissionOnboarding === 'error' && (
+          <div className="status-banner error" role="alert">
+            Could not check permission onboarding: {permissionOnboardingError}
+          </div>
+        )}
+        {tab === 'about' && <About onReplayIntro={() => setReplayIntro(true)} />}
+      </Suspense>
     </AppShell>
+    {permissionOnboarding === 'first-run' && (
+      <PermissionOnboarding onComplete={() => setPermissionOnboarding('done')} />
+    )}
+    {voiceOpen && <VoiceSheet onClose={() => setVoiceOpen(false)} onRunCommand={runCommand} />}
     <Toast />
     </AvatarProvider>
   );

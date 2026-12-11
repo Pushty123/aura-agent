@@ -99,7 +99,7 @@ describe('unlock throttle', () => {
     await vault.createVault('passphrase-123');
     vault.lock();
     for (let i = 0; i < 5; i++) await vault.unlock('wrong-wrong');
-    await db.meta.put({ key: 'throttle', value: JSON.stringify({ fails: 5, until: Date.now() - 1 }) });
+    await db.meta.put({ key: 'throttle', value: JSON.stringify({ fails: 5, until: 1 }) });
     expect(await vault.unlock('passphrase-123')).toBe(true);
     expect(await db.meta.get('throttle')).toBeUndefined();
   });

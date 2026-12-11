@@ -2,21 +2,23 @@ import { useState, type ReactNode } from 'react';
 import { SideMenu } from './SideMenu';
 import { AuraAvatar } from '../avatar/AuraAvatar';
 import { useMe } from '../avatar/AvatarContext';
+import { Activity, HeartPulse, Home, ShieldCheck, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react';
+import { AuraBackground } from './AuraBackground';
+import './aura-background.css';
 import {
-  AskIcon,
   AuraLogoIcon,
-  CheckInIcon,
-  GoalsIcon,
   LockIcon,
-  AppsIcon,
   MenuIcon,
   MoonIcon,
-  ProfileIcon,
   SunIcon,
-  TodayIcon,
 } from './Icons';
 
 export type AppTab =
+  | 'aura-home'
+  | 'modes'
+  | 'activity'
+  | 'health-hub'
+  | 'privacy'
   | 'dashboard'
   | 'report'
   | 'checkin'
@@ -37,40 +39,45 @@ export type AppTab =
   | 'me';
 export type ThemeMode = 'dark' | 'light' | 'system';
 
-type GroupId = 'today' | 'track' | 'report' | 'goals' | 'plan' | 'usage' | 'ask' | 'me';
+type GroupId = 'home' | 'modes' | 'activity' | 'health' | 'privacy' | 'me-main' | 'wellness' | 'settings';
 
 interface Group {
   id: GroupId;
   label: string;
-  icon: (props: { size?: number }) => JSX.Element;
+  icon: LucideIcon;
   tabs: AppTab[];
 }
 
-/** Five bottom tabs for daily use. Everything else lives in the left menu (☰). */
+/** The six primary destinations shown in both desktop and mobile navigation. */
 export const GROUPS: Group[] = [
-  { id: 'today', label: 'Home', icon: TodayIcon, tabs: ['dashboard'] },
-  { id: 'track', label: 'Track', icon: CheckInIcon, tabs: ['checkin', 'food', 'exercise', 'health', 'routine'] },
-  { id: 'report', label: 'Report', icon: ReportIcon, tabs: ['report'] },
-  { id: 'goals', label: 'Goals', icon: GoalsIcon, tabs: ['goals'] },
-  { id: 'ask', label: 'Ask', icon: AskIcon, tabs: ['ask'] },
+  { id: 'home', label: 'Home', icon: Home, tabs: ['aura-home'] },
+  { id: 'modes', label: 'Modes', icon: SlidersHorizontal, tabs: ['modes'] },
+  { id: 'activity', label: 'Activity', icon: Activity, tabs: ['activity'] },
+  { id: 'health', label: 'Health', icon: HeartPulse, tabs: ['health-hub'] },
+  { id: 'privacy', label: 'Privacy', icon: ShieldCheck, tabs: ['privacy'] },
+  { id: 'me-main', label: 'Me', icon: UserRound, tabs: ['me'] },
 ];
 
-/** Screens opened from the left menu. */
+/** Legacy wellness and account screens remain available from the drawer. */
 const MENU_GROUPS: Group[] = [
-  { id: 'plan', label: 'Plan', icon: GoalsIcon, tabs: ['plan-goals', 'bucket-list'] },
-  { id: 'usage', label: 'Usage', icon: AppsIcon, tabs: ['apps', 'phone'] },
-  { id: 'me', label: 'Me', icon: ProfileIcon, tabs: ['me', 'profile', 'permissions', 'vault', 'about'] },
+  {
+    id: 'wellness',
+    label: 'Wellness',
+    icon: Home,
+    tabs: [
+      'dashboard', 'checkin', 'food', 'exercise', 'health', 'routine',
+      'report', 'goals', 'ask', 'plan-goals', 'bucket-list', 'apps', 'phone',
+    ],
+  },
+  { id: 'settings', label: 'Account & settings', icon: UserRound, tabs: ['profile', 'permissions', 'vault', 'about'] },
 ];
-
-function ReportIcon({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-    </svg>
-  );
-}
 
 const TITLES: Record<AppTab, string> = {
+  'aura-home': 'Home',
+  modes: 'Modes',
+  activity: 'Activity',
+  'health-hub': 'Health',
+  privacy: 'Privacy',
   dashboard: 'Home',
   report: 'Weekly report',
   checkin: 'Track',
@@ -82,27 +89,13 @@ const TITLES: Record<AppTab, string> = {
   'plan-goals': 'Life goals',
   'bucket-list': 'Bucket list',
   ask: 'Ask AURA',
-  me: 'Settings',
+  me: 'Me',
   profile: 'Profile',
   permissions: 'Permissions',
   phone: 'Phone & band data',
   apps: 'App usage',
   vault: 'My data & privacy',
   about: 'About AURA',
-};
-
-const SUB_TABS: Partial<Record<GroupId, { id: AppTab; label: string }[]>> = {
-  track: [
-    { id: 'checkin', label: 'Check-in' },
-    { id: 'food', label: 'Food' },
-    { id: 'exercise', label: 'Exercise' },
-    { id: 'health', label: 'Health' },
-    { id: 'routine', label: 'Routine' },
-  ],
-  usage: [
-    { id: 'apps', label: 'Apps & limits' },
-    { id: 'phone', label: 'Phone & band data' },
-  ],
 };
 
 export const groupOf = (tab: AppTab): Group => [...GROUPS, ...MENU_GROUPS].find((g) => g.tabs.includes(tab)) ?? GROUPS[0];
@@ -121,7 +114,6 @@ export function AppShell({ tab, onTabChange, theme, onToggleTheme, onLock, hasDe
   const me = useMe();
   const group = groupOf(tab);
   const inMenu = MENU_GROUPS.some((g) => g.id === group.id);
-  const subTabs = SUB_TABS[group.id];
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navButton = (g: Group, cls: string) => {
@@ -135,7 +127,7 @@ export function AppShell({ tab, onTabChange, theme, onToggleTheme, onLock, hasDe
         aria-current={active ? 'page' : undefined}
         onClick={() => onTabChange(g.tabs[0])}
       >
-        {g.id === 'me' ? (
+        {g.id === 'me-main' ? (
           <span className="aura-nav-avatar-wrap">
             <AuraAvatar choice={me.choice} photo={me.photo} name={me.name} size={20} />
           </span>
@@ -149,6 +141,7 @@ export function AppShell({ tab, onTabChange, theme, onToggleTheme, onLock, hasDe
 
   return (
     <div className="aura-shell">
+      <AuraBackground />
       <aside className="aura-sidebar" aria-label="Primary navigation">
         <div className="aura-brand">
           <div className="aura-logo-mark">
@@ -161,10 +154,6 @@ export function AppShell({ tab, onTabChange, theme, onToggleTheme, onLock, hasDe
         </div>
         <nav className="aura-nav">
           {GROUPS.map((g) => navButton(g, 'aura-nav-btn'))}
-          <button type="button" className="aura-nav-btn" onClick={() => setMenuOpen(true)}>
-            <MenuIcon size={20} />
-            <span>More</span>
-          </button>
         </nav>
         <div className="aura-sidebar-footer">
           <button type="button" className="aura-nav-btn" onClick={onToggleTheme}>
@@ -182,7 +171,7 @@ export function AppShell({ tab, onTabChange, theme, onToggleTheme, onLock, hasDe
         <header className="aura-topbar">
           <div className="aura-topbar-left">
             {inMenu ? (
-              <button type="button" className="btn ghost icon-only" onClick={() => onTabChange('dashboard')} aria-label="Back to Home">
+              <button type="button" className="btn ghost icon-only" onClick={() => onTabChange('aura-home')} aria-label="Back to Home">
                 ‹
               </button>
             ) : (
@@ -190,7 +179,7 @@ export function AppShell({ tab, onTabChange, theme, onToggleTheme, onLock, hasDe
                 <MenuIcon size={22} />
               </button>
             )}
-            {tab !== 'dashboard' && tab !== 'routine' && <h1 className="aura-page-title">{TITLES[tab]}</h1>}
+            {tab !== 'aura-home' && tab !== 'routine' && <h1 className="aura-page-title">{TITLES[tab]}</h1>}
           </div>
           <div className="aura-topbar-actions">
             <button type="button" className="btn ghost icon-only" onClick={() => setMenuOpen(true)} aria-label="Open menu and profile" title="Menu" style={{ padding: 2 }}>
@@ -198,25 +187,6 @@ export function AppShell({ tab, onTabChange, theme, onToggleTheme, onLock, hasDe
             </button>
           </div>
         </header>
-
-        {subTabs && (
-          <div className="aura-segmented-wrap">
-            <div className="aura-segmented" role="tablist" aria-label={group.label}>
-              {subTabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === t.id}
-                  className={tab === t.id ? 'active' : ''}
-                  onClick={() => onTabChange(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         <main className="aura-content">
           {hasDemo && (tab === 'dashboard' || tab === 'report') && (

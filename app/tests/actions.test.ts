@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/lib/db';
 import * as vault from '../src/lib/vault';
 import { applyQueuedActions, doneToday, queueAction } from '../src/reminders/actions';
@@ -9,10 +9,16 @@ import { actionFor, newReminder, TEMPLATES } from '../src/reminders/reminders';
 import { ALL_APPS, phoneLimit } from '../src/apps/appUsage';
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 26, 12, 0));
   await db.meta.clear();
   await db.records.clear();
   vault.lock();
   await vault.createVault('passphrase-123');
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('notification "Done" button', () => {

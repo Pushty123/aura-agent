@@ -63,6 +63,8 @@ import java.time.ZoneId
         Permission(alias = "activity", strings = [Manifest.permission.ACTIVITY_RECOGNITION]),
         Permission(alias = "calendar", strings = [Manifest.permission.READ_CALENDAR]),
         Permission(alias = "contacts", strings = [Manifest.permission.READ_CONTACTS]),
+        Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO]),
+        Permission(alias = "postNotifications", strings = ["android.permission.POST_NOTIFICATIONS"]),
     ]
 )
 class AuraNativePlugin : Plugin() {
@@ -864,5 +866,57 @@ class AuraNativePlugin : Plugin() {
         val uri = if (number != null) android.net.Uri.parse("tel:${android.net.Uri.encode(number)}") else android.net.Uri.parse("tel:")
         context.startActivity(Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         call.resolve(JSObject().put("found", number != null).put("name", shown))
+    }
+
+    /**
+     * Permission onboarding (frontend: aura/permissionSteps.ts). Runtime permissions
+     * show Android's own prompt; the others open the right Settings page, and the
+     * reply says whether the access is on right now.
+     */
+    @PluginMethod
+    fun requestPermission(call: PluginCall) {
+        when (call.getString("id")) {
+            "microphone" -> requestPermissionForAlias("microphone", call, "onboardingPermResult")
+            "calendar" -> requestPermissionForAlias("calendar", call, "onboardingPermResult")
+            "postNotifications" ->
+                if (Build.VERSION.SDK_INT >= 33) requestPermissionForAlias("postNotifications", call, "onboardingPermResult")
+                else call.resolve(JSObject().put("granted", true))
+            "callScreening" -> {
+                if (Build.VERSION.SDK_INT < 29) { call.resolve(JSObject().put("granted", false)); return }
+                if (callScreeningOn()) { call.resolve(JSObject().put("granted", true)); return }
+                val rm = context.getSystemService(android.app.role.RoleManager::class.java)
+                startActivityForResult(call, rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_CALL_SCREENING), "controlSettingsResult")
+            }
+            "accessibility", "notifications", "dnd", "usage" -> {
+                val id = call.getString("id")
+                val on = when (id) {
+                    "accessibility" -> ControlStore.accessibilityOn(context)
+                    "notifications" -> ControlStore.notificationAccessOn(context)
+                    "dnd" -> ControlStore.dndAllowed(context)
+                    else -> usageAllowed()
+                }
+                if (!on) {
+                    val action = when (id) {
+                        "accessibility" -> Settings.ACTION_ACCESSIBILITY_SETTINGS
+                        "notifications" -> Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+                        "dnd" -> Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS
+                        else -> Settings.ACTION_USAGE_ACCESS_SETTINGS
+                    }
+                    context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                call.resolve(JSObject().put("granted", on))
+            }
+            else -> call.reject("Unknown permission")
+        }
+    }
+
+    @PermissionCallback
+    private fun onboardingPermResult(call: PluginCall) {
+        val p = when (call.getString("id")) {
+            "microphone" -> Manifest.permission.RECORD_AUDIO
+            "calendar" -> Manifest.permission.READ_CALENDAR
+            else -> "android.permission.POST_NOTIFICATIONS"
+        }
+        call.resolve(JSObject().put("granted", granted(p)))
     }
 }

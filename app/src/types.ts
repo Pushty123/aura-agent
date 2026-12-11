@@ -70,4 +70,56 @@ export interface Insight {
   notEnoughData?: boolean;
 }
 
-export type DataKind = 'day' | 'food' | 'goal' | 'settings' | 'workout' | 'health' | 'cycle';
+export type DataKind = 'day' | 'food' | 'goal' | 'settings' | 'workout' | 'health' | 'cycle' | 'aura-mode' | 'aura-briefing';
+
+// Shared contract – change only via a PR approved by all three.
+export type ModeId = 'drive' | 'office' | 'family' | 'sleep' | 'busy' | 'free';
+/** 1 = nudge, 2 = 10-second countdown, 3 = hard lock, 4 = Deep Focus (Work 2). */
+export type FocusTier = 1 | 2 | 3 | 4;
+export type ContactTier = 'critical' | 'inform' | 'auto' | 'block';
+
+export interface ModeConfig {
+  id: ModeId;
+  name: string;
+  apps: string[];
+  focusTier: FocusTier;
+  callPolicy: 'all' | 'critical-only' | 'critical-and-inform' | 'none';
+  notifPolicy: 'normal' | 'batched-hourly' | 'batched-until-end' | 'silenced' | 'read-aloud';
+  tone: 'casual' | 'formal' | 'warm';
+  until?: string;
+}
+
+export interface ActionLog {
+  id: string;
+  at: string;
+  kind: string;
+  detail: string;
+  undo?: { label: string; token: string };
+}
+
+export interface Rule {
+  id: string;
+  version: number;
+  type: string;
+  value: unknown;
+}
+
+export interface CallLogEntry {
+  id: string;
+  name: string;
+  number: string;
+  tier: ContactTier;
+  at: string;
+  outcome: 'rang' | 'silenced' | 'blocked' | 'auto-replied';
+  autoReply?: string;
+}
+
+export interface HeldNotification {
+  id: string;
+  app: string;
+  title: string;
+  text: string;
+  at: string;
+  group: 'shown' | 'friends' | 'work' | 'social';
+  score: number;
+}

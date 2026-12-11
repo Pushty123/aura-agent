@@ -1,0 +1,155 @@
+.focus-overlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 20px;
+  box-sizing: border-box;
+  background: rgba(7, 15, 13, 0.96);
+  color: #f3f6f3;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.focus-overlay-glow {
+  position: absolute;
+  width: min(390px, 110%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(53, 207, 200, 0.2), rgba(79, 124, 255, 0.09) 42%, transparent 72%);
+  filter: blur(26px);
+  pointer-events: none;
+}
+
+.focus-overlay-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: min(100%, 360px);
+  padding: 24px;
+  border: 1px solid #626b78;
+  border-radius: 20px;
+  box-sizing: border-box;
+  background: #15211e;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+  text-align: center;
+}
+
+.focus-overlay-app {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: stretch;
+  font-size: 1rem;
+  font-weight: 650;
+  text-align: left;
+}
+
+.focus-overlay-app-icon {
+  display: grid;
+  flex: 0 0 56px;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #8055bd, #e74c79 58%, #ffad56);
+  color: #fff;
+  font-size: 1.65rem;
+  font-weight: 750;
+}
+
+.focus-overlay-app-name { overflow-wrap: anywhere; }
+.focus-overlay-title { margin: 0; font-size: 1.35rem; }
+.focus-overlay-message { margin: 0; color: #e4ebe6; font-size: 1rem; line-height: 1.5; }
+
+.focus-overlay-countdown {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border: 1px solid rgba(100, 213, 164, 0.55);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(53, 207, 200, 0.1), transparent 68%);
+  box-shadow: 0 0 0 8px rgba(53, 207, 200, 0.06), 0 0 38px rgba(53, 207, 200, 0.18);
+  color: #b7ffe1;
+  font-size: 64px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.focus-overlay-button {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.focus-overlay-button.primary {
+  background: #64d5a4;
+  color: #071311;
+}
+
+.focus-overlay-button.secondary {
+  border-color: #626b78;
+  background: transparent;
+  color: #f3f6f3;
+}
+
+.focus-overlay-button:disabled {
+  border-color: rgba(164, 174, 167, 0.15);
+  background: rgba(164, 174, 167, 0.1);
+  color: #b7c1ba;
+  cursor: not-allowed;
+}
+
+.focus-overlay-note { margin: -4px 0 0; color: #a4aea7; font-size: 0.82rem; }
+.focus-overlay-dismissed { background: rgba(7, 15, 13, 0.96); }
+
+.focus-overlay-button:focus-visible {
+  outline: 2px solid #b7ffe1;
+  outline-offset: 3px;
+}
+
+.focus-preview-modal-backdrop {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 8, 15, 0.78);
+}
+
+.focus-preview-modal {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 420px);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--aura-border);
+  border-radius: 20px;
+  background: var(--aura-surface);
+  color: var(--aura-text);
+}
+
+.focus-preview-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.focus-preview-modal-header h2 { margin: 0; font-size: 1rem; }
+.focus-preview-modal-canvas { position: relative; width: min(100%, 360px); aspect-ratio: 6 / 13; justify-self: center; overflow: hidden; border-radius: 18px; background: #070f0d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-overlay-countdown { transition: none; }
+}
+
+@media (max-width: 420px) {
+  .focus-preview-modal-backdrop { padding: 10px; }
+  .focus-preview-modal { max-height: 96dvh; padding: 12px; }
+}
