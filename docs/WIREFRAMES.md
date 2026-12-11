@@ -9,6 +9,12 @@ card. Every recognized action, including "Aura stop", waits for Start; completin
 it closes the sheet, adds an undoable action log entry, and shows a Toast Undo action.
 Mode/focus enforcement remains **DEMO** until the Android bridge implements it.
 
+The Home status grid also includes a full-width Health tile built from today's
+stored food entries and exercise records (or the day record's exercise minutes).
+The primary **Health** tab — between Activity and Privacy — groups the existing
+Food, Exercise, and Health pages behind a remembered segmented control. Exercise
+remains lazy-loaded because it includes MediaPipe.
+
 ## Life Modes — **BUILT** (local editor and preview); enforcement is **DEMO**
 
 Six glass mode cards show the active mode and its settings summary. Selecting a
@@ -31,7 +37,19 @@ DBMS · 10:00 · leave 9:35
 [Tier 2 · 3 apps locked][4 held · Mom gets through]
 [Notifications         ][Privacy                 ]
 [14 · batched till 12  ][0 B sent today          ]
+[Health · today's food and exercise summary, full width]
 ```
+
+## Health hub — **BUILT**
+
+Health opens the existing Food, Exercise, and Health pages without duplicating
+their logic. The Home Health tile opens the Health segment; older Food, Exercise,
+and Health links open the corresponding segment. The tile reports only locally
+stored entries for today and says "Nothing logged yet today" when none exist.
+
+Manual check: open Health from the main navigation and switch all three segments.
+At 360px and 390px, confirm the six bottom tabs fit without horizontal overflow
+and the five Home tiles share the same layout in dark and light themes.
 
 ```
 Unlock                     Today                         Check-in

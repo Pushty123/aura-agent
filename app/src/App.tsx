@@ -17,6 +17,7 @@ import { AppShell, type AppTab } from './components/AppShell';
 import { AuraHome, auraHomeRoute } from './screens/AuraHome';
 import { Modes } from './screens/Modes';
 import { Activity, type ActivitySection } from './screens/Activity';
+import { HealthHub, type HealthSection } from './screens/HealthHub';
 import { PrivacyCenter } from './screens/PrivacyCenter';
 import type { DayRecord } from './types';
 import type { ActionPerformed } from '@capacitor/local-notifications';
@@ -45,10 +46,8 @@ import { PermissionOnboarding } from './screens/PermissionOnboarding';
 import { shouldShowPermissionOnboarding } from './aura/auraBridge';
 
 const Report = lazy(() => import('./pages/Report').then(({ Report: screen }) => ({ default: screen })));
-const Exercise = lazy(() => import('./pages/Exercise').then(({ Exercise: screen }) => ({ default: screen })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then(({ Dashboard: screen }) => ({ default: screen })));
 const CheckIn = lazy(() => import('./pages/CheckIn').then(({ CheckIn: screen }) => ({ default: screen })));
-const Food = lazy(() => import('./pages/Food').then(({ Food: screen }) => ({ default: screen })));
 const Goals = lazy(() => import('./pages/Goals').then(({ Goals: screen }) => ({ default: screen })));
 const PlanGoals = lazy(() => import('./pages/PlanGoals').then(({ PlanGoals: screen }) => ({ default: screen })));
 const BucketList = lazy(() => import('./pages/BucketList').then(({ BucketList: screen }) => ({ default: screen })));
@@ -56,7 +55,6 @@ const Ask = lazy(() => import('./pages/Ask').then(({ Ask: screen }) => ({ defaul
 const VaultPage = lazy(() => import('./pages/VaultPage').then(({ VaultPage: screen }) => ({ default: screen })));
 const About = lazy(() => import('./pages/About').then(({ About: screen }) => ({ default: screen })));
 const Profile = lazy(() => import('./pages/Profile').then(({ Profile: screen }) => ({ default: screen })));
-const Health = lazy(() => import('./pages/Health').then(({ Health: screen }) => ({ default: screen })));
 const PhoneData = lazy(() => import('./pages/PhoneData').then(({ PhoneData: screen }) => ({ default: screen })));
 const AppUsage = lazy(() => import('./pages/AppUsage').then(({ AppUsage: screen }) => ({ default: screen })));
 const Me = lazy(() => import('./pages/Me').then(({ Me: screen }) => ({ default: screen })));
@@ -84,6 +82,7 @@ export function App() {
   const [idleLocked, setIdleLocked] = useState(false);
   const [tab, setTab] = useState<AppTab>('aura-home');
   const [activitySection, setActivitySection] = useState<ActivitySection>('Calls');
+  const [healthSection, setHealthSection] = useState<HealthSection>('Food');
   const [days, setDays] = useState<DayRecord[]>([]);
   const [theme, setTheme] = useState<ThemePreference>('dark');
   const [themeVaultReady, setThemeVaultReady] = useState(false);
@@ -91,6 +90,15 @@ export function App() {
   const [notificationError, setNotificationError] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const themeTouchedWhileLocked = useRef(false);
+
+  const navigateToTab = useCallback((destination: AppTab) => {
+    if (destination === 'food' || destination === 'exercise' || destination === 'health') {
+      setHealthSection(destination === 'food' ? 'Food' : destination === 'exercise' ? 'Exercise' : 'Health');
+      setTab('health-hub');
+      return;
+    }
+    setTab(destination);
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -437,7 +445,7 @@ export function App() {
     <AvatarProvider>
     <AppShell
       tab={tab}
-      onTabChange={setTab}
+      onTabChange={navigateToTab}
       theme={theme}
       onToggleTheme={toggleTheme}
       onLock={() => {
@@ -454,25 +462,25 @@ export function App() {
               setActivitySection('Briefing');
               setTab('activity');
             }}
+            days={days}
             onNavigate={(destination) => {
               const route = auraHomeRoute(destination);
               if (route.tab === 'activity' && route.section) setActivitySection(route.section);
-              setTab(route.tab);
+              if (route.tab === 'health-hub') setHealthSection(route.section);
+              navigateToTab(route.tab);
             }}
           />
         )}
         {tab === 'modes' && <Modes />}
         {tab === 'activity' && <Activity section={activitySection} onSectionChange={setActivitySection} />}
+        {tab === 'health-hub' && <HealthHub section={healthSection} onSectionChange={setHealthSection} days={days} />}
         {tab === 'privacy' && <PrivacyCenter onNavigate={setTab} />}
-        {tab === 'dashboard' && <Dashboard days={days} onChange={refresh} onNavigate={setTab} onOpenVoice={() => setVoiceOpen(true)} />}
-        {tab === 'report' && <Report days={days} onNavigate={setTab} />}
+        {tab === 'dashboard' && <Dashboard days={days} onChange={refresh} onNavigate={navigateToTab} onOpenVoice={() => setVoiceOpen(true)} />}
+        {tab === 'report' && <Report days={days} onNavigate={navigateToTab} />}
         {tab === 'checkin' && <CheckIn days={days} onChange={refresh} />}
-        {tab === 'food' && <Food />}
         {tab === 'goals' && <Goals days={days} onChange={refresh} />}
         {tab === 'plan-goals' && <PlanGoals onNavigate={setTab} />}
         {tab === 'bucket-list' && <BucketList onNavigate={setTab} />}
-        {tab === 'exercise' && <Exercise />}
-        {tab === 'health' && <Health days={days} />}
         {tab === 'phone' && <PhoneData days={days} onChange={refresh} />}
         {tab === 'apps' && <AppUsage />}
         {tab === 'me' && (

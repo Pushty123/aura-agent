@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, Focus, Mic, Phone, Play, ShieldCheck } from 'lucide-react';
+import { Bell, Focus, HeartPulse, Mic, Phone, Play, ShieldCheck } from 'lucide-react';
 import { useMe } from '../avatar/AvatarContext';
 import { hasPlayedBriefing } from '../aura/briefing';
 import { subscribe as subscribeActions } from '../aura/actionLog';
@@ -14,13 +14,18 @@ import {
 } from '../aura/auraBridge';
 import { getLedger, ledgerTotals, subscribeLedger } from '../lib/ledger';
 import { isoDate, today } from '../lib/dates';
+import { loadFood } from '../lib/store';
+import { loadWorkouts } from '../exercise/workouts';
 import type { CallLogEntry, HeldNotification, ModeConfig } from '../types';
+import type { DayRecord } from '../types';
+import { StatusTile } from '../components/StatusTile';
 
-type AuraHomeDestination = 'modes' | 'focus' | 'calls' | 'notifications' | 'privacy';
+type AuraHomeDestination = 'modes' | 'focus' | 'calls' | 'notifications' | 'privacy' | 'health';
 
 export function auraHomeRoute(destination: AuraHomeDestination) {
   if (destination === 'focus' || destination === 'modes') return { tab: 'modes' as const };
   if (destination === 'privacy') return { tab: 'privacy' as const };
+  if (destination === 'health') return { tab: 'health-hub' as const, section: 'Health' as const };
   return {
     tab: 'activity' as const,
     section: destination === 'notifications' ? 'Digest' as const : 'Calls' as const,
@@ -28,6 +33,7 @@ export function auraHomeRoute(destination: AuraHomeDestination) {
 }
 
 interface AuraHomeProps {
+  days: DayRecord[];
   onOpenVoice: () => void;
   onNavigate: (destination: AuraHomeDestination) => void;
   onOpenBriefing: () => void;
@@ -98,10 +104,12 @@ function loadHomeData(): Promise<[ModeConfig, CallLogEntry[], HeldNotification[]
 }
 
 /** DEMO: mode, call, notification, and calendar values use in-memory bridge fallbacks on web. */
-export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomeProps) {
+export function AuraHome({ days, onOpenVoice, onNavigate, onOpenBriefing }: AuraHomeProps) {
   const me = useMe();
   const [home, setHome] = useState<HomeData>(() => ({ ...getHomeFallback(), briefingPlayed: false }));
   const [sentToday, setSentToday] = useState(sentBytesLabel);
+  const [healthSummary, setHealthSummary] = useState('Loading today’s health summary…');
+  const [healthSummaryError, setHealthSummaryError] = useState('');
   const [error, setError] = useState('');
   const [date] = useState(() => new Date());
 
@@ -129,6 +137,34 @@ export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomePr
     };
   }, []);
 
+  // BUILT: This summary uses today's stored food and exercise records only.
+  useEffect(() => {
+    let active = true;
+    void Promise.all([loadFood(), loadWorkouts()]).then(([food, workouts]) => {
+      if (!active) return;
+      const date = today();
+      const meals = food.filter((entry) => entry.date === date).length;
+      const todaysWorkouts = workouts.filter((workout) => workout.date === date);
+      const workoutMinutes = Math.round(todaysWorkouts.reduce((total, workout) => total + workout.seconds, 0) / 60);
+      const dayExerciseMinutes = days.find((day) => day.date === date)?.exerciseMinutes ?? 0;
+      const exerciseMinutes = todaysWorkouts.length ? workoutMinutes : dayExerciseMinutes;
+      const hasExercise = todaysWorkouts.length > 0 || dayExerciseMinutes > 0;
+      const details = [
+        meals ? `${meals} meal${meals === 1 ? '' : 's'}` : '',
+        exerciseMinutes ? `${exerciseMinutes} min exercise` : hasExercise ? 'Exercise' : '',
+      ].filter(Boolean);
+      setHealthSummary(details.length ? `${details.join(' · ')} logged today` : 'Nothing logged yet today.');
+      setHealthSummaryError('');
+    }).catch((reason: unknown) => {
+      if (!active) return;
+      setHealthSummary('Health summary unavailable.');
+      setHealthSummaryError(reason instanceof Error ? reason.message : 'Could not load today’s health summary.');
+    });
+    return () => {
+      active = false;
+    };
+  }, [days]);
+
   const tiles = [
     {
       label: 'Focus',
@@ -153,6 +189,12 @@ export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomePr
       detail: sentToday,
       destination: 'privacy' as const,
       icon: ShieldCheck,
+    },
+    {
+      label: 'Health',
+      detail: healthSummary,
+      destination: 'health' as const,
+      icon: HeartPulse,
     },
   ];
 
@@ -209,23 +251,19 @@ export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomePr
       </section>
 
       <div className="aura-home-tiles" aria-label="Status and settings">
-        {tiles.map(({ label, detail, destination, icon: Icon }) => (
-          <button
+        {tiles.map(({ label, detail, destination, icon }) => (
+          <StatusTile
             key={label}
-            type="button"
-            className="aura-home-tile"
-            aria-label={`${label}. ${detail}. Open ${label} screen.`}
+            label={label}
+            detail={detail}
+            icon={icon}
+            wide={label === 'Health'}
             onClick={() => onNavigate(destination)}
-          >
-            <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
-            <span className="aura-home-tile-copy">
-              <strong>{label}</strong>
-              <span>{detail}</span>
-            </span>
-          </button>
+          />
         ))}
       </div>
       {error && <p className="aura-home-error" role="alert">Could not refresh home data: {error}</p>}
+      {healthSummaryError && <p className="aura-home-error" role="alert">Could not load today’s health summary: {healthSummaryError}</p>}
     </section>
   );
 }

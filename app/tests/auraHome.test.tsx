@@ -12,9 +12,10 @@ afterEach(() => {
 });
 
 describe('AuraHome', () => {
-  it('renders the current mode chip and all four status tiles', () => {
+  it('renders the current mode chip and all five status tiles', () => {
     const html = renderToStaticMarkup(
       <AuraHome
+        days={[]}
         onOpenVoice={vi.fn()}
         onOpenBriefing={vi.fn()}
         onNavigate={vi.fn()}
@@ -27,6 +28,7 @@ describe('AuraHome', () => {
     expect(html).toContain('Calls. 4 held · Mom gets through.');
     expect(html).toContain('Notifications. 14 · batched till 12.');
     expect(html).toContain('Privacy. 0 B sent today.');
+    expect(html).toContain('Health. Loading today’s health summary…');
   });
 
   it.each([
@@ -34,6 +36,7 @@ describe('AuraHome', () => {
     ['calls', { tab: 'activity', section: 'Calls' }],
     ['notifications', { tab: 'activity', section: 'Digest' }],
     ['privacy', { tab: 'privacy' }],
+    ['health', { tab: 'health-hub', section: 'Health' }],
   ] as const)('routes the %s tile to its matching screen', (destination, route) => {
     expect(auraHomeRoute(destination)).toEqual(route);
   });

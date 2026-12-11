@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { SideMenu } from './SideMenu';
 import { AuraAvatar } from '../avatar/AuraAvatar';
 import { useMe } from '../avatar/AvatarContext';
-import { Activity, Home, ShieldCheck, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react';
+import { Activity, HeartPulse, Home, ShieldCheck, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react';
 import { AuraBackground } from './AuraBackground';
 import './aura-background.css';
 import {
@@ -17,6 +17,7 @@ export type AppTab =
   | 'aura-home'
   | 'modes'
   | 'activity'
+  | 'health-hub'
   | 'privacy'
   | 'dashboard'
   | 'report'
@@ -38,7 +39,7 @@ export type AppTab =
   | 'me';
 export type ThemeMode = 'dark' | 'light' | 'system';
 
-type GroupId = 'home' | 'modes' | 'activity' | 'privacy' | 'me-main' | 'wellness' | 'settings';
+type GroupId = 'home' | 'modes' | 'activity' | 'health' | 'privacy' | 'me-main' | 'wellness' | 'settings';
 
 interface Group {
   id: GroupId;
@@ -47,11 +48,12 @@ interface Group {
   tabs: AppTab[];
 }
 
-/** The five primary destinations shown in both desktop and mobile navigation. */
+/** The six primary destinations shown in both desktop and mobile navigation. */
 export const GROUPS: Group[] = [
   { id: 'home', label: 'Home', icon: Home, tabs: ['aura-home'] },
   { id: 'modes', label: 'Modes', icon: SlidersHorizontal, tabs: ['modes'] },
   { id: 'activity', label: 'Activity', icon: Activity, tabs: ['activity'] },
+  { id: 'health', label: 'Health', icon: HeartPulse, tabs: ['health-hub'] },
   { id: 'privacy', label: 'Privacy', icon: ShieldCheck, tabs: ['privacy'] },
   { id: 'me-main', label: 'Me', icon: UserRound, tabs: ['me'] },
 ];
@@ -74,6 +76,7 @@ const TITLES: Record<AppTab, string> = {
   'aura-home': 'Home',
   modes: 'Modes',
   activity: 'Activity',
+  'health-hub': 'Health',
   privacy: 'Privacy',
   dashboard: 'Home',
   report: 'Weekly report',

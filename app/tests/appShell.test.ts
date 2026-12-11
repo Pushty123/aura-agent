@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { GROUPS, groupOf } from '../src/components/AppShell';
 
 describe('primary navigation', () => {
-  it('lists the five primary tabs in order', () => {
+  it('lists the six primary tabs in order', () => {
+    expect(GROUPS.map(({ tabs }) => tabs[0])).toEqual([
+      'aura-home',
+      'modes',
+      'activity',
+      'health-hub',
+      'privacy',
+      'me',
+    ]);
     expect(GROUPS.map(({ label }) => label)).toEqual([
       'Home',
       'Modes',
       'Activity',
+      'Health',
       'Privacy',
       'Me',
     ]);
@@ -30,6 +39,7 @@ describe('primary navigation', () => {
     ] as const) {
       expect(groupOf(tab).label).toBe('Wellness');
     }
+    expect(groupOf('health-hub').label).toBe('Health');
     for (const tab of ['profile', 'permissions', 'vault', 'about'] as const) {
       expect(groupOf(tab).label).toBe('Account & settings');
     }

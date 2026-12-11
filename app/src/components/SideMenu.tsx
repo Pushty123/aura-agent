@@ -3,7 +3,6 @@ import {
   BarChart3,
   CalendarDays,
   ClipboardCheck,
-  Dumbbell,
   HeartPulse,
   Hourglass,
   Info,
@@ -20,7 +19,6 @@ import {
   Sun,
   Target,
   User,
-  Utensils,
   Watch,
   type LucideIcon,
 } from 'lucide-react';
@@ -43,9 +41,7 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     items: [
       { tab: 'dashboard', icon: CalendarDays, label: 'Today', sub: 'Your daily wellness dashboard' },
       { tab: 'checkin', icon: ClipboardCheck, label: 'Track · Check-in', sub: 'Mood, sleep, steps and daily notes' },
-      { tab: 'food', icon: Utensils, label: 'Track · Food', sub: 'Meals and nutrition entries' },
-      { tab: 'exercise', icon: Dumbbell, label: 'Track · Exercise', sub: 'Workouts and movement' },
-      { tab: 'health', icon: HeartPulse, label: 'Track · Health', sub: 'Health records and cycle tracking' },
+      { tab: 'health-hub', icon: HeartPulse, label: 'Health – Food, exercise and health', sub: 'Meals, movement and health records' },
       { tab: 'routine', icon: Repeat2, label: 'Track · Routine', sub: 'Daily routines and reminders' },
       { tab: 'report', icon: BarChart3, label: 'Report', sub: 'Weekly wellness summary' },
       { tab: 'goals', icon: Target, label: 'Goals', sub: 'Personal goals and progress' },
