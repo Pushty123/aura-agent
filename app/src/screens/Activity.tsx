@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { get, loadEntries, subscribe } from '../aura/actionLog';
+import { buildDigest } from '../aura/digest';
 import { getHeldNotifications } from '../aura/auraBridge';
 import type { ActionLog, HeldNotification } from '../types';
 import { Calls } from './Calls';
@@ -20,6 +21,7 @@ export function Activity() {
   const [notifications, setNotifications] = useState<HeldNotification[]>([]);
   const [error, setError] = useState('');
   const [section, setSection] = useState<ActivitySection>('Calls');
+  const digest = buildDigest(notifications);
 
   useEffect(() => {
     let active = true;
@@ -82,8 +84,31 @@ export function Activity() {
 
             <section className="card aura-activity-section" aria-labelledby="aura-notifications-title">
               <h3 id="aura-notifications-title"><Bell size={17} aria-hidden="true" /> Notifications</h3>
-              <p><strong>{notifications.length}</strong> notifications in the activity view.</p>
-              <p className="muted">Notification access and grouping can be reviewed in settings.</p>
+              <p>{digest.summary}</p>
+              <div className="aura-activity-grid">
+                {digest.groups.map((group) => (
+                  <section key={group.id} aria-label={`${group.label} notifications`}>
+                    <h4 className="row gap-sm center-v">
+                      {group.label}
+                      <span className={`pill ${group.status === 'shown now' ? 'primary' : group.status === 'batched' ? 'warn' : ''}`}>
+                        {group.status}
+                      </span>
+                    </h4>
+                    {group.items.length ? (
+                      <ul className="aura-activity-list">
+                        {group.items.map((notification) => (
+                          <li key={notification.id}>
+                            <span>
+                              <strong>{notification.title || notification.app}</strong>
+                              <span>{notification.text}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="muted">No notifications.</p>}
+                  </section>
+                ))}
+              </div>
             </section>
           </div>
         )}

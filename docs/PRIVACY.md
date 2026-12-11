@@ -13,4 +13,6 @@ Android reminder actions open AURA; when the vault is locked, unlock is required
 
 Optional goal-date reminders are local notifications and are scheduled only when the goal reminder and the AURA Notifications permission are enabled.
 
+The Activity notification digest is **BUILT** and summarizes held notifications locally. Its optional server helper is not used by the app; if called explicitly, it removes known names, phone numbers, and email addresses before sending digest text through the network ledger. The `/v1/summarize` endpoint is not implemented yet.
+
 Limits: if the device is unlocked/compromised or the passphrase is weak, encryption does not help. A lost passphrase cannot be recovered. This is a wellness tool, not a medical device.

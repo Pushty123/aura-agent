@@ -73,3 +73,15 @@ call/contact data comes from the in-memory bridge fallback; the Android
 Manual check: open a contact, choose another tier, save, confirm the pill changes,
 then use Undo and confirm the previous tier returns. Try each tier filter and
 confirm spam numbers display masked.
+
+## Activity notification digest — **BUILT** locally
+
+The Activity → Digest view summarizes held notification counts, repeated
+message senders, high-scoring notifications, and the remaining apps locally.
+Groups are shown now, batched, or silenced. The server summarization helper is
+not called by the app; the backend endpoint remains unimplemented.
+
+Manual check: open Activity → Digest and confirm the local summary and four
+notification groups render with sample data. Confirm the summary still renders
+offline and that the server ledger remains unchanged unless the server helper
+is explicitly invoked.
