@@ -7,6 +7,7 @@ describe('AuraHome', () => {
     const html = renderToStaticMarkup(
       <AuraHome
         onOpenVoice={vi.fn()}
+        onOpenBriefing={vi.fn()}
         onNavigate={vi.fn()}
       />,
     );

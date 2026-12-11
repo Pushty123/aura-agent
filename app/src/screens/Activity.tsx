@@ -5,9 +5,15 @@ import { buildDigest } from '../aura/digest';
 import { getHeldNotifications } from '../aura/auraBridge';
 import type { ActionLog, HeldNotification } from '../types';
 import { Calls } from './Calls';
+import { Briefing } from './Briefing';
 
-type ActivitySection = 'Calls' | 'Digest' | 'Briefing';
+export type ActivitySection = 'Calls' | 'Digest' | 'Briefing';
 const ACTIVITY_SECTIONS: ActivitySection[] = ['Calls', 'Digest', 'Briefing'];
+
+interface ActivityProps {
+  section?: ActivitySection;
+  onSectionChange?: (section: ActivitySection) => void;
+}
 
 function timeLabel(value: string): string {
   const date = new Date(value);
@@ -16,12 +22,18 @@ function timeLabel(value: string): string {
     : new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
-export function Activity() {
+export function Activity({ section: selectedSection, onSectionChange }: ActivityProps) {
   const [actions, setActions] = useState<ActionLog[]>(() => get());
   const [notifications, setNotifications] = useState<HeldNotification[]>([]);
   const [error, setError] = useState('');
-  const [section, setSection] = useState<ActivitySection>('Calls');
+  const [localSection, setLocalSection] = useState<ActivitySection>('Calls');
+  const section = selectedSection ?? localSection;
   const digest = buildDigest(notifications);
+
+  const selectSection = (next: ActivitySection) => {
+    setLocalSection(next);
+    onSectionChange?.(next);
+  };
 
   useEffect(() => {
     let active = true;
@@ -54,7 +66,7 @@ export function Activity() {
             type="button"
             className={section === item ? 'active' : ''}
             aria-pressed={section === item}
-            onClick={() => setSection(item)}
+            onClick={() => selectSection(item)}
           >
             {item}
           </button>
@@ -114,10 +126,7 @@ export function Activity() {
         )}
 
         {section === 'Briefing' && (
-          <section className="card aura-activity-section" aria-labelledby="aura-briefing-title">
-            <h3 id="aura-briefing-title">Briefing</h3>
-            <p className="muted">Your daily briefing will appear here.</p>
-          </section>
+          <Briefing />
         )}
       </div>
       <p className="aura-demo-note"><strong>DEMO</strong> Browser activity uses sample call and notification records.</p>

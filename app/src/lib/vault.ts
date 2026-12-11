@@ -106,6 +106,11 @@ export async function getRecord<T>(kind: DataKind, id: string): Promise<T | unde
   return row ? open<T>(key, rowId, kind, row) : undefined;
 }
 
+export async function deleteRecord(kind: DataKind, id: string): Promise<void> {
+  requireKey();
+  await db.records.delete(`${kind}:${id}`);
+}
+
 export async function getAll<T>(kind: DataKind): Promise<T[]> {
   const key = requireKey();
   const rows = await db.records.where('kind').equals(kind).toArray();

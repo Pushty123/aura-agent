@@ -34,7 +34,7 @@ import { getLockAfter, lockLabel } from './lib/security';
 import { AppShell, type AppTab } from './components/AppShell';
 import { AuraHome } from './screens/AuraHome';
 import { Modes } from './screens/Modes';
-import { Activity } from './screens/Activity';
+import { Activity, type ActivitySection } from './screens/Activity';
 import { PrivacyCenter } from './screens/PrivacyCenter';
 import type { DayRecord } from './types';
 import type { ActionPerformed } from '@capacitor/local-notifications';
@@ -78,6 +78,7 @@ export function App() {
   const [replayIntro, setReplayIntro] = useState(false);
   const [idleLocked, setIdleLocked] = useState(false);
   const [tab, setTab] = useState<AppTab>('aura-home');
+  const [activitySection, setActivitySection] = useState<ActivitySection>('Calls');
   const [days, setDays] = useState<DayRecord[]>([]);
   const [theme, setTheme] = useState<ThemePreference>('dark');
   const [themeVaultReady, setThemeVaultReady] = useState(false);
@@ -418,11 +419,15 @@ export function App() {
       {tab === 'aura-home' && (
         <AuraHome
           onOpenVoice={() => setVoiceOpen(true)}
+          onOpenBriefing={() => {
+            setActivitySection('Briefing');
+            setTab('activity');
+          }}
           onNavigate={(destination) => setTab(destination === 'modes' ? 'modes' : destination === 'privacy' ? 'privacy' : 'activity')}
         />
       )}
       {tab === 'modes' && <Modes />}
-      {tab === 'activity' && <Activity />}
+      {tab === 'activity' && <Activity section={activitySection} onSectionChange={setActivitySection} />}
       {tab === 'privacy' && <PrivacyCenter onNavigate={setTab} />}
       {tab === 'dashboard' && <Dashboard days={days} onChange={refresh} onNavigate={setTab} onOpenVoice={() => setVoiceOpen(true)} />}
       {tab === 'report' && <Report days={days} onNavigate={setTab} />}

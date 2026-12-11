@@ -85,3 +85,15 @@ Manual check: open Activity → Digest and confirm the local summary and four
 notification groups render with sample data. Confirm the summary still renders
 offline and that the server ledger remains unchanged unless the server helper
 is explicitly invoked.
+
+## Daily Briefing — **BUILT** locally; weather, calendar and messages are **DEMO**
+
+Activity → Briefing reads today's locally stored routine and goal deadlines,
+shows demo calendar/weather/message data, and saves played briefings encrypted
+in the Vault. Playback uses the device voice offline; weather location lookup
+is not implemented and makes no network request.
+
+Manual check: open Activity → Briefing, expand Calendar, play then pause/resume
+and stop the text, and confirm the play is saved in History. Change the briefing
+time and confirm it persists after leaving and reopening the screen. Confirm the
+weather location toggle starts off and the network ledger remains unchanged.

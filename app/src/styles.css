@@ -1339,6 +1339,44 @@ p {
 .aura-activity-list li > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .aura-activity-list li > span > span, .aura-activity-list time { color: var(--aura-muted); font-size: 0.82rem; }
 .aura-activity-list time { flex: 0 0 auto; }
+.aura-briefing { display: grid; gap: 14px; }
+.aura-briefing-heading .aura-eyebrow { margin: 0 0 5px; color: var(--aura-primary); font-size: 0.68rem; font-weight: 750; letter-spacing: 0.11em; }
+.aura-briefing-heading h3 { margin: 0; color: var(--aura-text); font-size: 1.35rem; }
+.aura-briefing-player { display: flex; align-items: center; gap: 18px; }
+.aura-briefing-play { width: 90px; height: 90px; flex: 0 0 auto; padding: 0; border: 1px solid transparent; cursor: pointer; }
+.aura-briefing-play > span { width: 58px; height: 58px; }
+.aura-briefing-play.is-playing { animation: voice-pulse 1.8s ease-in-out infinite; }
+.aura-briefing-progress-wrap { display: grid; flex: 1; min-width: 0; gap: 8px; }
+.aura-briefing-progress { height: 7px; overflow: hidden; border-radius: 99px; background: var(--aura-surface-2); }
+.aura-briefing-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--aura-primary); transition: width 180ms linear; }
+.aura-briefing-progress-wrap > p { margin: 0; color: var(--aura-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.aura-briefing-stop { flex: 0 0 auto; }
+.aura-briefing-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.aura-briefing-tile { display: grid; min-width: 0; min-height: 76px; align-content: center; gap: 5px; padding: 13px 15px; color: var(--aura-text); text-align: left; }
+button.aura-briefing-tile { width: 100%; font: inherit; cursor: pointer; }
+.aura-briefing-tile strong { font-size: 0.82rem; }
+.aura-briefing-tile > span { color: var(--aura-muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.aura-briefing-events { padding: 14px 16px; }
+.aura-briefing-said h4, .aura-briefing-history h4, .aura-briefing-settings h4 { margin: 0 0 9px; color: var(--aura-muted); font-size: 0.7rem; letter-spacing: 0.1em; }
+.aura-briefing-said p { margin: 0; color: var(--aura-text); line-height: 1.6; overflow-wrap: anywhere; }
+.aura-briefing-history-entry { display: grid; gap: 3px; width: 100%; padding: 0; border: 0; background: transparent; color: var(--aura-text); font: inherit; text-align: left; cursor: pointer; }
+.aura-briefing-history-entry > span { color: var(--aura-muted); font-size: 0.82rem; }
+.aura-briefing-settings { display: grid; gap: 12px; }
+.aura-briefing-settings label { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--aura-text); font-size: 0.88rem; }
+.aura-briefing-settings input[type='time'] { max-width: 145px; }
+.aura-briefing-settings input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--aura-primary); }
+.aura-briefing-settings > p { margin: 0; font-size: 0.78rem; }
+.aura-briefing > .aura-demo-note { margin: 0; }
+.aura-briefing button:focus-visible, .aura-home-briefing-card:focus-visible { outline: 2px solid var(--aura-primary); outline-offset: 3px; }
+@media (max-width: 460px) {
+  .aura-briefing-player { gap: 12px; }
+  .aura-briefing-play { width: 76px; height: 76px; }
+  .aura-briefing-play > span { width: 52px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aura-briefing-play.is-playing { animation: none; }
+  .aura-briefing-progress > span { transition: none; }
+}
 .aura-privacy-card { display: grid; align-content: start; gap: 7px; }
 .aura-privacy-card > svg { color: var(--aura-primary); }
 .aura-privacy-card h3 { margin: 2px 0; }

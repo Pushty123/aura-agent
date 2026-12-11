@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Bell, Focus, Mic, Phone, ShieldCheck } from 'lucide-react';
+import { Bell, Focus, Mic, Phone, Play, ShieldCheck } from 'lucide-react';
 import { useMe } from '../avatar/AvatarContext';
+import { hasPlayedBriefing } from '../aura/briefing';
 import { subscribe as subscribeActions } from '../aura/actionLog';
 import { modeColor } from '../aura/colors';
 import {
@@ -12,7 +13,7 @@ import {
   type NextUp,
 } from '../aura/auraBridge';
 import { ledgerTotals, subscribeLedger } from '../lib/ledger';
-import { today } from '../lib/dates';
+import { isoDate, today } from '../lib/dates';
 import type { CallLogEntry, HeldNotification, ModeConfig } from '../types';
 
 type AuraHomeDestination = 'modes' | 'focus' | 'calls' | 'notifications' | 'privacy';
@@ -20,6 +21,7 @@ type AuraHomeDestination = 'modes' | 'focus' | 'calls' | 'notifications' | 'priv
 interface AuraHomeProps {
   onOpenVoice: () => void;
   onNavigate: (destination: AuraHomeDestination) => void;
+  onOpenBriefing: () => void;
 }
 
 interface HomeData {
@@ -27,6 +29,7 @@ interface HomeData {
   calls: CallLogEntry[];
   notifications: HeldNotification[];
   nextUp: NextUp | null;
+  briefingPlayed: boolean;
 }
 
 function firstName(name: string): string {
@@ -72,19 +75,20 @@ function momGetsThrough(calls: CallLogEntry[]): boolean {
   return calls.some((call) => call.name === 'Mom' && call.tier === 'critical' && call.outcome === 'rang');
 }
 
-function loadHomeData(): Promise<[ModeConfig, CallLogEntry[], HeldNotification[], NextUp]> {
+function loadHomeData(): Promise<[ModeConfig, CallLogEntry[], HeldNotification[], NextUp, boolean]> {
   return Promise.all([
     getActiveMode(),
     getCallLog(today()),
     getHeldNotifications(),
     getNextUp(),
+    hasPlayedBriefing(today()),
   ]);
 }
 
 /** DEMO: mode, call, notification, and calendar values use in-memory bridge fallbacks on web. */
-export function AuraHome({ onOpenVoice, onNavigate }: AuraHomeProps) {
+export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomeProps) {
   const me = useMe();
-  const [home, setHome] = useState<HomeData>(() => getHomeFallback());
+  const [home, setHome] = useState<HomeData>(() => ({ ...getHomeFallback(), briefingPlayed: false }));
   const [bytesOut, setBytesOut] = useState(() => ledgerTotals().bytesOut);
   const [error, setError] = useState('');
   const [date] = useState(() => new Date());
@@ -93,9 +97,9 @@ export function AuraHome({ onOpenVoice, onNavigate }: AuraHomeProps) {
     let active = true;
     const refresh = async () => {
       try {
-        const [mode, calls, notifications, nextUp] = await loadHomeData();
+        const [mode, calls, notifications, nextUp, briefingPlayed] = await loadHomeData();
         if (!active) return;
-        setHome({ mode, calls, notifications, nextUp });
+        setHome({ mode, calls, notifications, nextUp, briefingPlayed });
         setError('');
       } catch (reason) {
         if (!active) return;
@@ -143,7 +147,7 @@ export function AuraHome({ onOpenVoice, onNavigate }: AuraHomeProps) {
   return (
     <section className="aura-home" aria-labelledby="aura-home-title">
       <header className="aura-home-greeting">
-        <time className="aura-home-date" dateTime={date.toISOString().slice(0, 10)}>{dateLabel(date)}</time>
+        <time className="aura-home-date" dateTime={isoDate(date)}>{dateLabel(date)}</time>
         <h1 id="aura-home-title">Hey {firstName(me.name)}</h1>
       </header>
 
@@ -182,6 +186,12 @@ export function AuraHome({ onOpenVoice, onNavigate }: AuraHomeProps) {
           </p>
         ) : (
           <p>No upcoming calendar events.</p>
+        )}
+        {date.getHours() < 12 && !home.briefingPlayed && (
+          <button type="button" className="aura-home-briefing-card" onClick={onOpenBriefing}>
+            <span>Your morning briefing is ready</span>
+            <Play size={15} fill="currentColor" aria-hidden="true" />
+          </button>
         )}
       </section>
 

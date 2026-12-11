@@ -258,6 +258,25 @@
   font-size: 1rem;
 }
 
+.aura-home-briefing-card {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-tile);
+  background: var(--ds-card);
+  color: var(--ds-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aura-home-briefing-card > svg { flex: 0 0 auto; color: var(--ds-primary); }
+
 .aura-home-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
