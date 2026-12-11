@@ -1,11 +1,17 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { ActionLog, CallLogEntry, ContactTier, FocusTier, HeldNotification, ModeConfig } from '../types';
-import { audit, isUnlocked } from '../lib/vault';
+import { audit, getRecord, isUnlocked, putRecord } from '../lib/vault';
 import { isoDate } from '../lib/dates';
 import { listen as voiceListen, speak as voiceSpeak } from '../voice/voice';
 import { add, subscribe } from './actionLog';
 import { DEFAULT_MODES } from './modes';
+import {
+  PERMISSION_STEPS,
+  type AuraPermissionStatus,
+  type AuraPermissionStatuses,
+  type PermissionStepId,
+} from './permissionSteps';
 
 interface AuraNativePlugin {
   setMode?: (options: { modeConfig: ModeConfig }) => Promise<void>;
@@ -14,6 +20,7 @@ interface AuraNativePlugin {
   setContactTier?: (options: { contactId: string; tier: ContactTier; autoReply?: string }) => Promise<void>;
   getCallLog?: (options: { today: string }) => Promise<{ entries: CallLogEntry[] }>;
   getHeldNotifications?: () => Promise<{ notifications: HeldNotification[] }>;
+  requestPermission?: (options: { id: PermissionStepId }) => Promise<{ granted: boolean }>;
   speak?: (options: { text: string }) => Promise<void>;
   listen?: () => Promise<{ transcript: string }>;
   addListener?: (
@@ -25,6 +32,8 @@ interface AuraNativePlugin {
 const Native = registerPlugin<AuraNativePlugin>('AuraNative');
 const native = (): boolean => Capacitor.isNativePlatform();
 const undoCallbacks = new Map<string, () => Promise<void>>();
+const PERMISSION_STATUSES_KEY = 'aura-permission-statuses';
+const PERMISSION_ONBOARDING_KEY = 'aura-permissions-onboarding';
 
 type NativeResult<T> = { implemented: true; value: T } | { implemented: false };
 
@@ -55,6 +64,47 @@ async function callNative<T>(
     if (isUnimplementedMethod(error, method)) return { implemented: false };
     throw error;
   }
+}
+
+export async function getAuraPermissionStatuses(): Promise<AuraPermissionStatuses> {
+  return (await getRecord<AuraPermissionStatuses>('settings', PERMISSION_STATUSES_KEY)) ?? {};
+}
+
+export async function saveAuraPermissionStatus(
+  id: PermissionStepId,
+  status: AuraPermissionStatus,
+): Promise<void> {
+  const statuses = await getAuraPermissionStatuses();
+  statuses[id] = status;
+  await putRecord('settings', PERMISSION_STATUSES_KEY, statuses);
+}
+
+export async function shouldShowPermissionOnboarding(): Promise<boolean> {
+  return (await getRecord<string>('settings', PERMISSION_ONBOARDING_KEY)) !== 'done';
+}
+
+export async function completePermissionOnboarding(): Promise<void> {
+  await putRecord('settings', PERMISSION_ONBOARDING_KEY, 'done');
+}
+
+export async function requestPermission(id: PermissionStepId): Promise<AuraPermissionStatus> {
+  const step = PERMISSION_STEPS.find((item) => item.id === id);
+  if (!step) throw new Error('Unknown AURA permission.');
+
+  let status: AuraPermissionStatus;
+  if (!native()) {
+    status = 'allowed';
+  } else {
+    const requestNativePermission = Native.requestPermission;
+    const result = await callNative(
+      'requestPermission',
+      requestNativePermission ? () => requestNativePermission({ id }) : undefined,
+    );
+    status = result.implemented && result.value.granted ? 'allowed' : 'skipped';
+  }
+
+  await saveAuraPermissionStatus(id, status);
+  return status;
 }
 
 function makeId(): string {

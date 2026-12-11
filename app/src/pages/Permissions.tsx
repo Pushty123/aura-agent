@@ -2,18 +2,24 @@ import { useEffect, useState } from 'react';
 import { loadLimits } from '../apps/appUsage';
 import { clearAuraNotifications, pushAppLimits, setPhoneStepsEnabled } from '../native/bridge';
 import { getPermissions, PERMISSIONS, setPermission, type Permissions, type PermissionKey } from '../lib/permissions';
+import { getAuraPermissionStatuses } from '../aura/auraBridge';
+import { PERMISSION_STEPS, type AuraPermissionStatuses, type PermissionStepId } from '../aura/permissionSteps';
 import { applyReminders, loadReminders } from '../reminders/reminders';
+import { PermissionOnboarding } from '../screens/PermissionOnboarding';
 
 export function PermissionsPage({ onChanged }: { onChanged: () => Promise<void> }) {
   const [permissions, setPermissions] = useState<Permissions | null>(null);
+  const [auraStatuses, setAuraStatuses] = useState<AuraPermissionStatuses>({});
+  const [reviewStep, setReviewStep] = useState<PermissionStepId | null>(null);
   const [busy, setBusy] = useState<PermissionKey | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     void (async () => {
       try {
-        const saved = await getPermissions();
+        const [saved, savedAuraStatuses] = await Promise.all([getPermissions(), getAuraPermissionStatuses()]);
         setPermissions(saved);
+        setAuraStatuses(savedAuraStatuses);
         if (!saved.notifications) await clearAuraNotifications();
         await setPhoneStepsEnabled(saved.steps);
         await pushAppLimits(saved.usage && saved.notifications ? await loadLimits() : []);
@@ -69,6 +75,15 @@ export function PermissionsPage({ onChanged }: { onChanged: () => Promise<void> 
     setStatus({ ok: true, text: 'Recommended controls enabled. Android may still ask you to confirm some of them.' });
   }
 
+  async function closeReview() {
+    setReviewStep(null);
+    try {
+      setAuraStatuses(await getAuraPermissionStatuses());
+    } catch (error) {
+      setStatus({ ok: false, text: error instanceof Error ? error.message : 'Could not refresh AURA phone controls.' });
+    }
+  }
+
   return (
     <section className="stack-lg">
       <article className="card stack-sm">
@@ -77,6 +92,27 @@ export function PermissionsPage({ onChanged }: { onChanged: () => Promise<void> 
           These AURA controls are saved encrypted in your vault. They are separate from Android&apos;s own permission prompts.
           Turning a control off stops AURA from using that source.
         </p>
+      </article>
+
+      <article className="card stack-sm">
+        <h3 style={{ margin: 0 }}>AURA phone controls</h3>
+        <p className="small muted" style={{ margin: 0 }}>
+          Optional Android access used by AURA features. Review what each control does before allowing it.
+        </p>
+        <div className="aura-phone-control-list" role="list" aria-label="AURA phone controls">
+          {PERMISSION_STEPS.map(({ id, title, icon: Icon }) => {
+            const savedStatus = auraStatuses[id];
+            const statusLabel = savedStatus === 'allowed' ? 'Allowed' : savedStatus === 'skipped' ? 'Skipped' : 'Not asked';
+            return (
+              <div className="aura-phone-control-row" key={id} role="listitem">
+                <Icon size={18} aria-hidden="true" />
+                <strong>{title}</strong>
+                <span className="xs muted">{statusLabel}</span>
+                <button type="button" className="btn ghost sm" onClick={() => setReviewStep(id)}>Review</button>
+              </div>
+            );
+          })}
+        </div>
       </article>
 
       {missing.length > 0 && (
@@ -107,6 +143,14 @@ export function PermissionsPage({ onChanged }: { onChanged: () => Promise<void> 
       <p className="xs muted">
         Enabling an AURA control does not bypass Android&apos;s permission dialog. Location and family sharing are not accessed automatically.
       </p>
+      {reviewStep && (
+        <PermissionOnboarding
+          initialStep={reviewStep}
+          singleStep
+          onComplete={() => void closeReview()}
+          onClose={() => void closeReview()}
+        />
+      )}
     </section>
   );
 }

@@ -59,6 +59,8 @@ import {
 import { patchDay } from './lib/store';
 import { today } from './lib/dates';
 import { VoiceSheet } from './components/VoiceSheet';
+import { PermissionOnboarding } from './screens/PermissionOnboarding';
+import { shouldShowPermissionOnboarding } from './aura/auraBridge';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -75,6 +77,8 @@ export function App() {
     }
   });
   const [unlocked, setUnlocked] = useState(false);
+  const [permissionOnboarding, setPermissionOnboarding] = useState<'checking' | 'first-run' | 'done' | 'error'>('checking');
+  const [permissionOnboardingError, setPermissionOnboardingError] = useState('');
   const [replayIntro, setReplayIntro] = useState(false);
   const [idleLocked, setIdleLocked] = useState(false);
   const [tab, setTab] = useState<AppTab>('aura-home');
@@ -228,6 +232,23 @@ export function App() {
   useEffect(() => {
     if (unlocked) void refresh();
   }, [unlocked, refresh]);
+
+  useEffect(() => {
+    if (!unlocked) return;
+    let active = true;
+    setPermissionOnboarding('checking');
+    setPermissionOnboardingError('');
+    void shouldShowPermissionOnboarding().then((shouldShow) => {
+      if (active) setPermissionOnboarding(shouldShow ? 'first-run' : 'done');
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setPermissionOnboardingError(error instanceof Error ? error.message : 'Could not check permission onboarding.');
+      setPermissionOnboarding('error');
+    });
+    return () => {
+      active = false;
+    };
+  }, [unlocked]);
 
   useEffect(() => {
     if (!unlocked) return;
@@ -401,6 +422,14 @@ export function App() {
     );
   }
 
+  if (permissionOnboarding === 'checking') {
+    return (
+      <div className="unlock-screen">
+        <p className="muted">Opening your encrypted vault…</p>
+      </div>
+    );
+  }
+
   const hasDemo = days.some((d) => d.source === 'demo');
 
   return (
@@ -467,8 +496,16 @@ export function App() {
       {tab === 'permissions' && <PermissionsPage onChanged={refresh} />}
       {tab === 'routine' && <Routine onOpenPermissions={() => setTab('permissions')} />}
       {notificationError && <div className="status-banner error" role="alert">{notificationError}</div>}
+      {permissionOnboarding === 'error' && (
+        <div className="status-banner error" role="alert">
+          Could not check permission onboarding: {permissionOnboardingError}
+        </div>
+      )}
       {tab === 'about' && <About onReplayIntro={() => setReplayIntro(true)} />}
     </AppShell>
+    {permissionOnboarding === 'first-run' && (
+      <PermissionOnboarding onComplete={() => setPermissionOnboarding('done')} />
+    )}
     {voiceOpen && <VoiceSheet onClose={() => setVoiceOpen(false)} onRunCommand={runCommand} />}
     <Toast />
     </AvatarProvider>
