@@ -20,6 +20,9 @@ The shared AURA mode and contact contract plus the web bridge fallback are **DEM
 The Life Modes screen, encrypted mode editor, and show-before-doing previews are
 **BUILT**. Mode/focus enforcement remains **DEMO**; the Android `AuraNative`
 plugin must implement the mode/focus contract before enforcement is real.
+The Calls screen, tier picker, local call-log display, and undoable contact-tier
+actions are **BUILT**. Call and contact enforcement remains **DEMO** until
+`AuraNative` implements the contact and call-log contract.
 The Home voice sheet and its local mode/focus previews are **DEMO**.
 The Android `AuraNative` plugin does not yet implement these mode, focus, contact,
 call-log, notification, or voice methods. `AuraHome` is also **DEMO**: its mode,

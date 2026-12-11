@@ -11,7 +11,7 @@ describe('Activity', () => {
     expect(html).toContain('Calls');
     expect(html).toContain('Digest');
     expect(html).toContain('Briefing');
-    expect(html).toContain('Calls today');
+    expect(html).toContain('call log');
     expect(html).toContain('DEMO');
   });
 });

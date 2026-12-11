@@ -1283,6 +1283,49 @@ p {
 .aura-mode-card-details { display: grid; gap: 8px; color: var(--aura-muted); font-size: 0.82rem; text-transform: capitalize; }
 .aura-mode-card-details > span { display: flex; align-items: center; gap: 7px; }
 .aura-activity-grid, .aura-privacy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.aura-calls { display: grid; gap: 16px; }
+.aura-calls-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.aura-calls-heading h2 { margin: 0; }
+.aura-calls-heading > div > p:last-child { margin: 2px 0 0; }
+.aura-calls-mode { margin: 0 0 4px; color: var(--aura-muted); font-size: 0.84rem; text-align: right; }
+.aura-call-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.aura-call-counter { display: flex; align-items: baseline; justify-content: center; gap: 7px; padding: 14px 10px; }
+.aura-call-counter strong { color: var(--aura-text); font-size: 1.25rem; }
+.aura-call-counter span { color: var(--aura-muted); font-size: 0.84rem; }
+.aura-calls-section { display: grid; gap: 14px; min-width: 0; }
+.aura-calls-section > h3, .aura-calls-section-heading h3 { margin: 0; font-size: 1rem; }
+.aura-calls-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.aura-call-filters { display: flex; gap: 5px; max-width: 100%; overflow-x: auto; }
+.aura-call-filters button { min-height: 34px; padding: 5px 10px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--aura-muted); font: inherit; font-size: 0.78rem; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.aura-call-filters button.active { border-color: var(--aura-border); background: var(--aura-surface-2); color: var(--aura-text); }
+.aura-call-contacts, .aura-call-log { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.aura-call-contact { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px; border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--aura-text); font: inherit; text-align: left; cursor: pointer; }
+.aura-call-contact:hover { border-color: var(--aura-border); background: var(--aura-surface-2); }
+.aura-call-avatar { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border: 1px solid var(--aura-border); border-radius: 50%; background: var(--aura-surface-2); color: var(--aura-primary); font-weight: 700; }
+.aura-call-contact-copy { display: grid; flex: 1; min-width: 0; }
+.aura-call-contact-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aura-call-contact-copy > span { color: var(--aura-muted); font-size: 0.8rem; }
+.aura-call-contact-tier, .aura-contact-tier-option-heading { display: flex; align-items: center; gap: 7px; }
+.aura-call-tier-pill { padding: 2px 9px; border: 1px solid; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+.aura-call-work-badge { padding: 1px 5px; border: 1px solid var(--aura-warn); border-radius: 6px; color: var(--aura-warn); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.04em; }
+.aura-call-log { gap: 0; }
+.aura-call-log li { padding: 10px 2px; border-bottom: 1px solid var(--aura-border); }
+.aura-call-log li:last-child { padding-bottom: 0; border: 0; }
+.aura-call-log-line { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 0.84rem; }
+.aura-call-log-line > strong { letter-spacing: 0.02em; }
+.aura-call-log-line time { color: var(--aura-muted); }
+.aura-call-outcome { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.aura-call-auto-reply { margin: 5px 0 0; color: var(--aura-muted); font-size: 0.82rem; }
+.aura-contact-sheet-backdrop { z-index: 85; }
+.aura-contact-sheet { display: flex; flex-direction: column; gap: 16px; max-height: min(88dvh, 740px); overflow-y: auto; }
+.aura-contact-tier-options { display: grid; gap: 8px; }
+.aura-contact-tier-option { display: grid; gap: 3px; width: 100%; padding: 11px 12px; border: 1px solid var(--aura-border); border-radius: 12px; background: var(--aura-surface-2); color: var(--aura-text); font: inherit; text-align: left; cursor: pointer; }
+.aura-contact-tier-option[aria-pressed='true'] { border-color: var(--aura-primary); box-shadow: var(--aura-glow); }
+.aura-contact-tier-option > span:last-child, .aura-contact-auto-reply p { color: var(--aura-muted); font-size: 0.8rem; }
+.aura-contact-auto-reply { display: grid; gap: 6px; }
+.aura-contact-auto-reply label { font-size: 0.84rem; font-weight: 650; }
+.aura-contact-auto-reply p { margin: 0; }
+.aura-contact-sheet-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .aura-segmented-control { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--aura-border); border-radius: 14px; background: var(--aura-surface-2); }
 .aura-segmented-control button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--aura-muted); font: inherit; font-size: 0.86rem; font-weight: 650; cursor: pointer; }
 .aura-segmented-control button.active { background: var(--aura-surface); color: var(--aura-text); box-shadow: 0 1px 5px rgba(0, 0, 0, 0.16); }
@@ -1303,6 +1346,9 @@ p {
 .aura-privacy-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 600px) {
   .aura-mode-list, .aura-activity-grid, .aura-privacy-grid { grid-template-columns: 1fr; }
+  .aura-calls-heading, .aura-calls-section-heading { align-items: flex-start; flex-direction: column; }
+  .aura-calls-mode { text-align: left; }
+  .aura-call-filters { width: 100%; }
 }
 .aura-mode-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .aura-mode-tile {

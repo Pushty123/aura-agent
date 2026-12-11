@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Bell, Phone } from 'lucide-react';
+import { Bell } from 'lucide-react';
 import { get, loadEntries, subscribe } from '../aura/actionLog';
-import { getCallLog, getHeldNotifications } from '../aura/auraBridge';
-import { today } from '../lib/dates';
-import type { ActionLog, CallLogEntry, HeldNotification } from '../types';
+import { getHeldNotifications } from '../aura/auraBridge';
+import type { ActionLog, HeldNotification } from '../types';
+import { Calls } from './Calls';
 
 type ActivitySection = 'Calls' | 'Digest' | 'Briefing';
 const ACTIVITY_SECTIONS: ActivitySection[] = ['Calls', 'Digest', 'Briefing'];
@@ -17,7 +17,6 @@ function timeLabel(value: string): string {
 
 export function Activity() {
   const [actions, setActions] = useState<ActionLog[]>(() => get());
-  const [calls, setCalls] = useState<CallLogEntry[]>([]);
   const [notifications, setNotifications] = useState<HeldNotification[]>([]);
   const [error, setError] = useState('');
   const [section, setSection] = useState<ActivitySection>('Calls');
@@ -25,10 +24,9 @@ export function Activity() {
   useEffect(() => {
     let active = true;
     const unsubscribe = subscribe((entries) => setActions(entries));
-    void Promise.all([loadEntries(), getCallLog(today()), getHeldNotifications()]).then(([loggedActions, callEntries, held]) => {
+    void Promise.all([loadEntries(), getHeldNotifications()]).then(([loggedActions, held]) => {
       if (!active) return;
       setActions(loggedActions);
-      setCalls(callEntries);
       setNotifications(held);
     }).catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : 'Could not load activity.');
@@ -63,19 +61,7 @@ export function Activity() {
 
       <div id="aura-activity-panel" className="aura-activity-panel" aria-live="polite">
         {section === 'Calls' && (
-          <section className="card aura-activity-section" aria-labelledby="aura-calls-title">
-            <h3 id="aura-calls-title"><Phone size={17} aria-hidden="true" /> Calls today</h3>
-            {calls.length ? (
-              <ul className="aura-activity-list">
-                {calls.map((call) => (
-                  <li key={call.id}>
-                    <span><strong>{call.name}</strong><span>{call.outcome.replace(/-/g, ' ')}</span></span>
-                    <time dateTime={call.at}>{timeLabel(call.at)}</time>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="muted">No call activity today.</p>}
-          </section>
+          <Calls />
         )}
 
         {section === 'Digest' && (

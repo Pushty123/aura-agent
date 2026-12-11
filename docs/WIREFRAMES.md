@@ -60,3 +60,16 @@ Food                       Ask AURA                      My Data
 +----------------------+   | +--------------------+ |    +------------------------+
                            +------------------------+
 ```
+
+## Calls — **BUILT** screen; native call enforcement is **DEMO**
+
+Activity → Calls shows the active mode's call policy, today's call counters,
+filterable contacts, and a newest-first local-time call log. Contact tiers can be
+changed in a focus-trapped sheet; saves create an ActionLog entry and a Toast
+Undo action. Auto answering is marked **W2** and is not available yet. Browser
+call/contact data comes from the in-memory bridge fallback; the Android
+`AuraNative` contact and call-log methods are not implemented.
+
+Manual check: open a contact, choose another tier, save, confirm the pill changes,
+then use Undo and confirm the previous tier returns. Try each tier filter and
+confirm spam numbers display masked.

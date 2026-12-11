@@ -11,7 +11,7 @@ interface AuraNativePlugin {
   setMode?: (options: { modeConfig: ModeConfig }) => Promise<void>;
   getActiveMode?: () => Promise<{ modeConfig: ModeConfig }>;
   setFocusTier?: (options: { apps: string[]; tier: FocusTier; until?: string }) => Promise<void>;
-  setContactTier?: (options: { contactId: string; tier: ContactTier }) => Promise<void>;
+  setContactTier?: (options: { contactId: string; tier: ContactTier; autoReply?: string }) => Promise<void>;
   getCallLog?: (options: { today: string }) => Promise<{ entries: CallLogEntry[] }>;
   getHeldNotifications?: () => Promise<{ notifications: HeldNotification[] }>;
   speak?: (options: { text: string }) => Promise<void>;
@@ -216,19 +216,41 @@ export async function setFocusTier(apps: string[], tier: FocusTier, until?: stri
   });
 }
 
-export async function setContactTier(contactId: string, tier: ContactTier): Promise<void> {
+export async function setContactTier(
+  contactId: string,
+  tier: ContactTier,
+  autoReply?: string,
+): Promise<{ previousTier: ContactTier; previousAutoReply?: string; undoToken: string }> {
+  const contact = callLog.find((entry) => entry.id === contactId);
+  const previousTier = contactTiers[contactId] ?? contact?.tier ?? 'inform';
+  const previousAutoReply = contact?.autoReply;
   const setNativeContactTier = Native.setContactTier;
   await callNative(
     'setContactTier',
-    setNativeContactTier ? () => setNativeContactTier({ contactId, tier }) : undefined,
+    setNativeContactTier
+      ? () => setNativeContactTier({ contactId, tier, ...(autoReply === undefined ? {} : { autoReply }) })
+      : undefined,
   );
   contactTiers[contactId] = tier;
-  const call = callLog.find((entry) => entry.id === contactId);
-  if (call) call.tier = tier;
-  await logAction(tier === 'block' ? 'contact.block' : 'contact.tier', `Contact ${contactId} set to ${tier}`, {
-    label: 'Undo contact change',
-    token: makeId(),
-  });
+  if (contact) {
+    contact.tier = tier;
+    if (autoReply !== undefined) contact.autoReply = autoReply;
+  }
+  const tierName = tier[0].toUpperCase() + tier.slice(1);
+  const undoToken = makeId();
+  await logAction(
+    tier === 'block' ? 'contact.block' : 'contact.tier',
+    `Set ${contact?.name ?? contactId} to ${tierName}`,
+    {
+      label: `Undo ${contact?.name ?? contactId} tier`,
+      token: undoToken,
+    },
+  );
+  return {
+    previousTier,
+    ...(previousAutoReply === undefined ? {} : { previousAutoReply }),
+    undoToken,
+  };
 }
 
 export async function getCallLog(today: string): Promise<CallLogEntry[]> {
