@@ -20,9 +20,8 @@
 .aura-background__glow--top {
   top: -28%;
   left: -14%;
-  background: var(--aura-mode-color, #35CFC8);
+  background: var(--aura-primary);
   opacity: 0.24;
-  transition: background-color 1.5s ease;
   animation: aura-glow-drift-top 52s ease-in-out infinite alternate;
 }
 

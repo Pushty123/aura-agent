@@ -15,14 +15,7 @@ export function ModePreviewCard({
   return (
     <article className="voice-preview-card" aria-label={ariaLabel}>
       <h3 className="voice-preview-title">
-        {modeId && (
-          <span
-            className="voice-preview-mode-dot"
-            style={{ backgroundColor: modeColor(modeId) }}
-            aria-hidden="true"
-          />
-        )}
-        {title}
+        <span style={modeId ? { color: modeColor(modeId) } : undefined}>{title}</span>
       </h3>
       <ul>
         {rows.map((row) => <li key={row}>{row}</li>)}

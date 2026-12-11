@@ -153,4 +153,17 @@ describe('AURA permission onboarding', () => {
     expect(host.querySelector('[role="dialog"]')).toBeNull();
     expect(host.textContent).toContain('AURA is open');
   });
+
+  it('closes the first-run dialog with Escape and saves completion', async () => {
+    mount(<FirstRunHarness />);
+    await waitFor(() => host.querySelector('[role="dialog"]') !== null);
+    expect(host.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true');
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    await waitFor(() => host.querySelector('[role="dialog"]') === null);
+    expect(await shouldShowPermissionOnboarding()).toBe(false);
+  });
 });

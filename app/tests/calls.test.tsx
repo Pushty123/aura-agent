@@ -91,6 +91,26 @@ describe('Calls screen', () => {
     expect(container.querySelector('[aria-label="Edit Rahul, Inform"]')).not.toBeNull();
   });
 
+  it('gives the contact settings dialog an accessible modal focus loop and Escape close', async () => {
+    await click(container.querySelector<HTMLButtonElement>('[aria-label="Edit Rahul, Inform"]')!);
+
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(dialog?.getAttribute('aria-labelledby')).toBe('aura-contact-sheet-title');
+
+    const buttons = [...dialog!.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    buttons[buttons.length - 1].focus();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    });
+    expect(document.activeElement).toBe(buttons[0]);
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it('filters contacts by tier', async () => {
     await click(buttonByLabel('Auto'));
 

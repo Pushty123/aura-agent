@@ -22,7 +22,7 @@ describe('AURA web bridge demo', () => {
     ['early morning', 0, 30],
     ['late night', 23, 30],
   ])('uses the in-memory modes, call log, and held notification samples at %s', async (_timeOfDay, hour, minute) => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 11, hour, minute));
 
     const driveMode = DEFAULT_MODES.find((mode) => mode.id === 'drive')!;
@@ -53,7 +53,7 @@ describe('AURA action log', () => {
   it('records a simulated focus override through the bridge action listener', async () => {
     const listener = vi.fn();
     const unsubscribe = on('action', listener);
-    const at = new Date().toISOString();
+    const at = '2026-12-11T06:30:00.000Z';
 
     await simulateFocusOverride({
       kind: 'focus.override',
@@ -77,11 +77,11 @@ describe('AURA action log', () => {
 
   it('notifies subscribers on add and removes an undoable entry by token', async () => {
     const entry: ActionLog = {
-      id: `test-${Date.now()}-${Math.random()}`,
-      at: new Date().toISOString(),
+      id: 'test-action',
+      at: '2026-12-11T06:30:00.000Z',
       kind: 'test.action',
       detail: 'A test action',
-      undo: { label: 'Undo test action', token: `undo-${Date.now()}-${Math.random()}` },
+      undo: { label: 'Undo test action', token: 'undo-test-action' },
     };
     const listener = vi.fn();
     const unsubscribe = subscribe(listener);
@@ -95,13 +95,13 @@ describe('AURA action log', () => {
   });
 
   it('persists and removes undoable entries in the unlocked vault', async () => {
-    await createVault(`aura-test-${Date.now()}`);
+    await createVault('aura-test-passphrase');
     const entry: ActionLog = {
-      id: `persist-${Date.now()}-${Math.random()}`,
-      at: new Date().toISOString(),
+      id: 'persist-action',
+      at: '2026-12-11T06:30:00.000Z',
       kind: 'test.persist',
       detail: 'Persist this action',
-      undo: { label: 'Undo persisted action', token: `persist-undo-${Date.now()}-${Math.random()}` },
+      undo: { label: 'Undo persisted action', token: 'persist-undo-action' },
     };
 
     await add(entry);

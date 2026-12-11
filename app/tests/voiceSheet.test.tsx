@@ -1,13 +1,64 @@
-import { describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { get as getActions } from '../src/aura/actionLog';
 import { getActiveMode, setFocusTier, setMode } from '../src/aura/auraBridge';
 import { createIntentPreview } from '../src/aura/intentPreview';
 import { DEFAULT_MODES } from '../src/aura/modes';
-import { applyVoicePreview, UnknownVoiceCommand } from '../src/components/VoiceSheet';
+import { applyVoicePreview, UnknownVoiceCommand, VoiceSheet } from '../src/components/VoiceSheet';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+let host: HTMLDivElement | undefined;
+let root: Root | undefined;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 11, 12, 0));
+});
+
+afterEach(() => {
+  if (root) act(() => root?.unmount());
+  host?.remove();
+  root = undefined;
+  host = undefined;
+  vi.useRealTimers();
+});
 
 describe('voice sheet intent previews', () => {
+  it('exposes an accessible modal focus loop and closes on Escape', async () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    const onClose = vi.fn();
+
+    await act(async () => {
+      root!.render(createElement(VoiceSheet, {
+        onClose,
+        onRunCommand: vi.fn(async () => ({ ok: true, message: 'Done' })),
+      }));
+    });
+
+    const dialog = host.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    expect(dialog?.getAttribute('aria-labelledby')).toBe('voice-sheet-title');
+
+    const buttons = [...dialog!.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    buttons[buttons.length - 1].focus();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    });
+    expect(document.activeElement).toBe(buttons[0]);
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('previews study mode with the requested duration and exact change rows', () => {
     const now = new Date(2026, 11, 10, 9, 42);
     const preview = createIntentPreview('Aura, study mode for two hours', now);
@@ -28,7 +79,7 @@ describe('voice sheet intent previews', () => {
     await setMode(busyMode);
     await setFocusTier(busyMode.apps, busyMode.focusTier);
     const activeMode = await getActiveMode();
-    const preview = createIntentPreview('Aura stop', new Date(), activeMode)!;
+    const preview = createIntentPreview('Aura stop', new Date(2026, 11, 11, 12, 0), activeMode)!;
 
     expect(preview.immediate).toBeUndefined();
     expect(preview.rows).toEqual(['End the active mode', 'Unlock focused apps', 'Restore calls and notifications']);

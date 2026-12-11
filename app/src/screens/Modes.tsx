@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BriefcaseBusiness,
   CarFront,
@@ -82,6 +82,45 @@ export function Modes() {
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const previewDialogRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!previewMode) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = previewDialogRef.current;
+    const focusableSelector = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    dialog?.querySelector<HTMLElement>(focusableSelector)?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setPreviewMode(null);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusable = dialog.querySelectorAll<HTMLElement>(focusableSelector);
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [previewMode]);
 
   useEffect(() => {
     let mounted = true;
@@ -167,7 +206,6 @@ export function Modes() {
             <article
               key={mode.id}
               className={`aura-mode-tile card ${selected ? 'selected' : ''}`}
-              style={{ '--mode-accent': modeColor(mode.id) } as CSSProperties}
             >
               <button
                 type="button"
@@ -179,13 +217,12 @@ export function Modes() {
               >
                 <span className="aura-mode-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.8} /></span>
                 <span className="aura-mode-card-title">
-                  <strong>{mode.name}</strong>
+                  <strong style={{ color: modeColor(mode.id) }}>{mode.name}</strong>
                   {selected && <span className="aura-mode-current"><Check size={14} aria-hidden="true" /> on · till {formatUntil(mode.until)}</span>}
                 </span>
                 <span className="aura-mode-description">{MODE_DETAILS[mode.id].description}</span>
               </button>
               <div className="aura-mode-tile-footer">
-                <span className="aura-mode-accent-dot" aria-hidden="true" />
                 <button
                   type="button"
                   className="btn ghost sm"
@@ -202,7 +239,9 @@ export function Modes() {
       </div>
 
       <section className="aura-mode-summary card" aria-labelledby="aura-mode-summary-title">
-        <h3 id="aura-mode-summary-title">{currentMode.name.toUpperCase()} MODE DOES</h3>
+        <h3 id="aura-mode-summary-title" style={{ color: modeColor(currentMode.id) }}>
+          {currentMode.name.toUpperCase()} MODE DOES
+        </h3>
         {modeRows(currentMode).map((row, index) => {
           const label = ['Apps', 'Calls', 'Notifications'][index];
           return (
@@ -226,10 +265,12 @@ export function Modes() {
       {previewMode && (
         <div className="mode-preview-backdrop" role="presentation" onClick={() => setPreviewMode(null)}>
           <section
+            ref={previewDialogRef}
             className="mode-preview-dialog card"
             role="dialog"
             aria-modal="true"
             aria-labelledby="mode-preview-heading"
+            tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="mode-preview-heading">Show before doing</h2>

@@ -75,7 +75,7 @@ export function FocusOverlayPreview({
                 }
               }}
             >
-              {countdown > 0 ? 'Open anyway in 7s' : 'Open anyway'}
+              {countdown > 0 ? `Open anyway in ${countdown}s` : 'Open anyway'}
             </button>
           </>
         )}

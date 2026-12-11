@@ -17,4 +17,11 @@ describe('AURA colors', () => {
     expect(tierColor('auto')).toBe('var(--ds-tier-auto)');
     expect(tierColor('block')).toBe('var(--ds-tier-block)');
   });
+
+  it('maps badge tiers to their theme-aware design tokens', () => {
+    expect(tierColor('Bronze')).toBe('var(--ds-tier-bronze)');
+    expect(tierColor('Silver')).toBe('var(--ds-tier-silver)');
+    expect(tierColor('Gold')).toBe('var(--ds-tier-gold)');
+    expect(tierColor('Diamond')).toBe('var(--ds-tier-diamond)');
+  });
 });

@@ -47,7 +47,7 @@ describe('Focus overlay preview', () => {
       .find((button) => button.textContent?.startsWith('Open anyway')) as HTMLButtonElement;
     expect(host.querySelector('.focus-overlay-countdown')?.textContent).toBe('10');
     expect(openButton().disabled).toBe(true);
-    expect(openButton().textContent).toBe('Open anyway in 7s');
+    expect(openButton().textContent).toBe('Open anyway in 10s');
 
     for (let second = 0; second < 10; second++) {
       await act(async () => {

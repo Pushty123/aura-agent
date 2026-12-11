@@ -86,8 +86,11 @@ export function ModeEditor({
   const [saving, setSaving] = useState(false);
   const [focusPreviewOpen, setFocusPreviewOpen] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
+  const focusPreviewRef = useRef<HTMLElement>(null);
+  const focusPreviewOpenRef = useRef(focusPreviewOpen);
   const onCloseRef = useRef(onClose);
   const savingRef = useRef(saving);
+  focusPreviewOpenRef.current = focusPreviewOpen;
   onCloseRef.current = onClose;
   savingRef.current = saving;
 
@@ -96,12 +99,17 @@ export function ModeEditor({
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogRef.current?.querySelector<HTMLElement>('button:not([disabled]), input:not([disabled])')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      const inFocusPreview = focusPreviewOpenRef.current &&
+        target instanceof Element && target.closest('.focus-preview-modal');
       if (event.key === 'Escape' && !savingRef.current) {
+        if (inFocusPreview) return;
         event.preventDefault();
         onCloseRef.current();
         return;
       }
       if (event.key === 'Tab') {
+        if (inFocusPreview) return;
         const dialog = dialogRef.current;
         const focusable = dialog?.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -112,10 +120,10 @@ export function ModeEditor({
         }
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
           event.preventDefault();
           last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
+        } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
           event.preventDefault();
           first.focus();
         }
@@ -158,6 +166,46 @@ export function ModeEditor({
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [mode]);
+
+  useEffect(() => {
+    if (!focusPreviewOpen) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = focusPreviewRef.current;
+    const focusableSelector = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    dialog?.querySelector<HTMLElement>(focusableSelector)?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setFocusPreviewOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialog) return;
+
+      const focusable = dialog.querySelectorAll<HTMLElement>(focusableSelector);
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
+  }, [focusPreviewOpen]);
 
   function toggleApp(app: AppUse, enabled: boolean) {
     if (isProtectedPaymentApp(app)) return;
@@ -341,20 +389,21 @@ export function ModeEditor({
         </footer>
       </section>
       {focusPreviewOpen && (
-        <div className="focus-preview-modal-backdrop" onClick={() => setFocusPreviewOpen(false)}>
+        <div
+          className="focus-preview-modal-backdrop"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (event.target === event.currentTarget) setFocusPreviewOpen(false);
+          }}
+        >
           <section
+            ref={focusPreviewRef}
             className="focus-preview-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="focus-preview-modal-title"
+            tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.preventDefault();
-                event.stopPropagation();
-                setFocusPreviewOpen(false);
-              }
-            }}
           >
             <header className="focus-preview-modal-header">
               <h2 id="focus-preview-modal-title">Focus overlay preview</h2>

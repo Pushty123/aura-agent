@@ -24,10 +24,10 @@ export const STREAKS: StreakDef[] = [
 ];
 
 export const TIERS = [
-  { days: 3, name: 'Bronze', color: '#d08c5b' },
-  { days: 7, name: 'Silver', color: '#c0c7d6' },
-  { days: 14, name: 'Gold', color: '#f5c542' },
-  { days: 30, name: 'Diamond', color: '#7dd3fc' },
+  { days: 3, name: 'Bronze' },
+  { days: 7, name: 'Silver' },
+  { days: 14, name: 'Gold' },
+  { days: 30, name: 'Diamond' },
 ] as const;
 
 export interface Streak {

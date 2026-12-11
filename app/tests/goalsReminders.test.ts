@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AuraNotification } from '../src/native/bridge';
 
@@ -16,6 +16,15 @@ import { addDays, today } from '../src/lib/dates';
 import type { DayRecord } from '../src/types';
 
 const day = (date: string, p: Partial<DayRecord>): DayRecord => ({ date, source: 'manual', ...p });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 26, 12, 0));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('custom goals', () => {
   beforeEach(async () => {

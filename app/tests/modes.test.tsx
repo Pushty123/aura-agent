@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get as getActions } from '../src/aura/actionLog';
 import { getActiveMode, setMode } from '../src/aura/auraBridge';
 import { DEFAULT_MODES } from '../src/aura/modes';
@@ -13,6 +13,11 @@ let host: HTMLDivElement;
 let root: Root;
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+vi.mock('../src/native/bridge', () => ({
+  getAppUsage: vi.fn(),
+  isNative: () => false,
+}));
 
 async function flush(): Promise<void> {
   await act(async () => {
@@ -75,6 +80,23 @@ describe('Life Modes', () => {
     expect(getActions().some((entry) => entry.detail === 'Mode changed to Busy' && entry.undo)).toBe(true);
   });
 
+  it('traps focus in the show-before-doing dialog and closes it with Escape', async () => {
+    await act(async () => findButton('Busy mode: Focus, hard lock').click());
+    const dialog = host.querySelector<HTMLElement>('[role="dialog"][aria-labelledby="mode-preview-heading"]');
+    expect(dialog?.getAttribute('aria-modal')).toBe('true');
+    const buttons = [...dialog!.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    buttons[buttons.length - 1].focus();
+    await act(async () => {
+      buttons[buttons.length - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(buttons[0]);
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(host.querySelector('[role="dialog"][aria-labelledby="mode-preview-heading"]')).toBeNull();
+  });
+
   it('saves editor changes to the encrypted mode record', async () => {
     await act(async () => findButton('Edit Office mode').click());
     await flush();
@@ -102,6 +124,37 @@ describe('Life Modes', () => {
     });
     expect(host.querySelector('[role="dialog"][aria-labelledby="focus-preview-modal-title"]')).toBeNull();
     expect(host.querySelector('[role="dialog"][aria-labelledby="mode-editor-title"]')).not.toBeNull();
+  });
+
+  it('closes only the focus preview when its backdrop is clicked', async () => {
+    await act(async () => findButton('Edit Office mode').click());
+    await waitFor(() => host.querySelector('input[aria-label="Focus tier 2 Wait (10s countdown)"]') !== null);
+    await act(async () => findButton('Preview').click());
+
+    const backdrop = host.querySelector<HTMLElement>('.focus-preview-modal-backdrop');
+    expect(backdrop).not.toBeNull();
+    await act(async () => {
+      backdrop!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(host.querySelector('[role="dialog"][aria-labelledby="focus-preview-modal-title"]')).toBeNull();
+    expect(host.querySelector('[role="dialog"][aria-labelledby="mode-editor-title"]')).not.toBeNull();
+  });
+
+  it('traps focus in the focus overlay preview dialog', async () => {
+    await act(async () => findButton('Edit Office mode').click());
+    await waitFor(() => host.querySelector('input[aria-label="Focus tier 2 Wait (10s countdown)"]') !== null);
+    await act(async () => host.querySelector<HTMLInputElement>('input[aria-label="Focus tier 2 Wait (10s countdown)"]')?.click());
+    await act(async () => findButton('Preview').click());
+
+    const dialog = host.querySelector<HTMLElement>('[role="dialog"][aria-labelledby="focus-preview-modal-title"]');
+    const buttons = [...dialog!.querySelectorAll<HTMLButtonElement>('button:not([disabled])')];
+    buttons[buttons.length - 1].focus();
+    await act(async () => {
+      buttons[buttons.length - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    });
+
+    expect(document.activeElement).toBe(buttons[0]);
   });
 
   it('keeps payment apps protected and untoggleable', async () => {

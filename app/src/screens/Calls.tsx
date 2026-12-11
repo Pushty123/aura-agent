@@ -156,7 +156,7 @@ export function Calls() {
                   <span className="aura-call-contact-tier">
                     <span
                       className="aura-call-tier-pill"
-                      style={{ color: tierColor(contact.tier), borderColor: tierColor(contact.tier) }}
+                      style={{ color: tierColor(contact.tier) }}
                     >
                       {tierName(contact.tier)}
                     </span>

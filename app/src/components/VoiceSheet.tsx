@@ -244,7 +244,7 @@ export function VoiceSheet({
             <h2 id="voice-sheet-title">Talk to AURA</h2>
           </div>
           <button type="button" className="btn ghost sm" aria-label="Close voice sheet" onClick={onClose}>
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </header>
 
@@ -311,7 +311,7 @@ export function VoiceSheet({
               ariaLabel="Command preview"
             />
             <div className="voice-actions">
-              <button type="button" className="btn ghost" onClick={() => void beginListening()} disabled={busy}>Undo</button>
+              <button type="button" className="btn ghost" onClick={() => void beginListening()} disabled={busy}>Change command</button>
               <button type="button" className="btn primary" onClick={() => void applyPreview(preview)} disabled={busy}>
                 {busy ? 'Starting…' : 'Start'}
               </button>

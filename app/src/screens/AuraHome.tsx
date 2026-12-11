@@ -18,6 +18,15 @@ import type { CallLogEntry, HeldNotification, ModeConfig } from '../types';
 
 type AuraHomeDestination = 'modes' | 'focus' | 'calls' | 'notifications' | 'privacy';
 
+export function auraHomeRoute(destination: AuraHomeDestination) {
+  if (destination === 'focus' || destination === 'modes') return { tab: 'modes' as const };
+  if (destination === 'privacy') return { tab: 'privacy' as const };
+  return {
+    tab: 'activity' as const,
+    section: destination === 'notifications' ? 'Digest' as const : 'Calls' as const,
+  };
+}
+
 interface AuraHomeProps {
   onOpenVoice: () => void;
   onNavigate: (destination: AuraHomeDestination) => void;
@@ -160,8 +169,9 @@ export function AuraHome({ onOpenVoice, onNavigate, onOpenBriefing }: AuraHomePr
         aria-label={`Current mode: ${home.mode.name} mode, until ${formatUntil(home.mode.until)}. Open Modes tab.`}
         onClick={() => onNavigate('modes')}
       >
-        <span className="aura-home-mode-dot" style={{ backgroundColor: modeColor(home.mode.id) }} aria-hidden="true" />
-        <span>{home.mode.name} mode · until {formatUntil(home.mode.until)}</span>
+        <span style={{ color: modeColor(home.mode.id) }}>
+          {home.mode.name} mode · until {formatUntil(home.mode.until)}
+        </span>
       </button>
 
       <div className="aura-home-voice">

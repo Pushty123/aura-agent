@@ -29,7 +29,7 @@
   gap: 18px;
   width: min(100%, 360px);
   padding: 24px;
-  border: 1px solid rgba(164, 174, 167, 0.16);
+  border: 1px solid #626b78;
   border-radius: 20px;
   box-sizing: border-box;
   background: #15211e;
@@ -98,7 +98,7 @@
 }
 
 .focus-overlay-button.secondary {
-  border-color: rgba(164, 174, 167, 0.3);
+  border-color: #626b78;
   background: transparent;
   color: #f3f6f3;
 }
@@ -106,7 +106,7 @@
 .focus-overlay-button:disabled {
   border-color: rgba(164, 174, 167, 0.15);
   background: rgba(164, 174, 167, 0.1);
-  color: #87938b;
+  color: #b7c1ba;
   cursor: not-allowed;
 }
 

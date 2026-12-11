@@ -40,7 +40,9 @@ export function PermissionOnboarding({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
+  const busyRef = useRef(busy);
   closeRef.current = onClose;
+  busyRef.current = busy;
 
   const step = PERMISSION_STEPS[stepIndex];
   const Icon: LucideIcon | undefined = step?.icon;
@@ -67,17 +69,20 @@ export function PermissionOnboarding({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        if (busyRef.current) return;
         if (singleStep) closeRef.current?.();
+        else void finish();
         return;
       }
       if (event.key !== 'Tab') return;
 
       const dialog = dialogRef.current;
       const focusable = dialog?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       if (!dialog || !focusable?.length) {
         event.preventDefault();
+        dialog?.focus();
         return;
       }
       const first = focusable[0];
@@ -200,6 +205,7 @@ export function PermissionOnboarding({
         aria-modal="true"
         aria-labelledby="permission-onboarding-title"
         aria-describedby={stage === 'steps' ? 'permission-onboarding-progress' : undefined}
+        tabIndex={-1}
       >
         <header className="aura-permission-header">
           <button type="button" className="btn ghost" onClick={goBack} disabled={!singleStep && stage === 'steps' && stepIndex === 0} aria-label="Back">
