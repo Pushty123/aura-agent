@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Mic, X } from 'lucide-react';
 import { get as getActions, undo } from '../aura/actionLog';
-import { modeColor } from '../aura/colors';
 import {
   getActiveMode,
   listen,
@@ -13,6 +12,7 @@ import {
 import { createIntentPreview, type IntentPreview, type ParsedCommand } from '../aura/intentPreview';
 import { DEFAULT_MODES } from '../aura/modes';
 import type { ModeConfig } from '../types';
+import { ModePreviewCard } from './ModePreviewCard';
 import { toast, toastWithAction } from './Toast';
 
 export const UNKNOWN_VOICE_MESSAGE = "Sorry, I didn't get that";
@@ -304,21 +304,12 @@ export function VoiceSheet({
         {phase === 'result' && preview && (
           <div className="voice-result">
             <p className="voice-transcript">“{transcript}”</p>
-            <article className="voice-preview-card" aria-label="Command preview">
-              <h3 className="voice-preview-title">
-                {preview.action.type === 'mode' && (
-                  <span
-                    className="voice-preview-mode-dot"
-                    style={{ backgroundColor: modeColor(preview.action.mode.id) }}
-                    aria-hidden="true"
-                  />
-                )}
-                {preview.title}
-              </h3>
-              <ul>
-                {preview.rows.map((row) => <li key={row}>{row}</li>)}
-              </ul>
-            </article>
+            <ModePreviewCard
+              title={preview.title}
+              rows={preview.rows}
+              modeId={preview.action.type === 'mode' ? preview.action.mode.id : undefined}
+              ariaLabel="Command preview"
+            />
             <div className="voice-actions">
               <button type="button" className="btn ghost" onClick={() => void beginListening()} disabled={busy}>Undo</button>
               <button type="button" className="btn primary" onClick={() => void applyPreview(preview)} disabled={busy}>

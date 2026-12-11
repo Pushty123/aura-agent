@@ -9,6 +9,13 @@ card. Every recognized action, including "Aura stop", waits for Start; completin
 it closes the sheet, adds an undoable action log entry, and shows a Toast Undo action.
 Mode/focus enforcement remains **DEMO** until the Android bridge implements it.
 
+## Life Modes — **BUILT** (local editor and preview); enforcement is **DEMO**
+
+Six glass mode cards show the active mode and its settings summary. Selecting a
+mode opens the same review card used by the voice sheet; changes take effect only
+after Start and can be undone. Edit opens a full-screen sheet whose configuration
+is encrypted in the local vault. Payment apps remain protected by The Wall.
+
 ```
 Tuesday, 10 Dec
 Hey <first name>

@@ -2,6 +2,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import type { ActionLog, CallLogEntry, ContactTier, FocusTier, HeldNotification, ModeConfig } from '../types';
 import { audit, isUnlocked } from '../lib/vault';
+import { isoDate } from '../lib/dates';
 import { listen as voiceListen, speak as voiceSpeak } from '../voice/voice';
 import { add, subscribe } from './actionLog';
 import { DEFAULT_MODES } from './modes';
@@ -91,27 +92,33 @@ const contactTiers: Record<string, ContactTier> = {
   spam: 'block',
 };
 
-const today = new Date();
-const atToday = (hoursAgo: number): string => {
-  const date = new Date(today);
-  date.setHours(date.getHours() - hoursAgo);
-  return date.toISOString();
-};
+const DEMO_TIMES: [number, number][] = [
+  [8, 10],
+  [9, 5],
+  [9, 40],
+  [10, 12],
+  [10, 48],
+];
 
-const callLog: CallLogEntry[] = [
-  { id: 'mom', name: 'Mom', number: '+1 555 0101', tier: 'critical', at: atToday(1), outcome: 'rang' },
+function atToday(hour: number, minute: number): string {
+  const date = new Date();
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
+}
+
+const callLog: Omit<CallLogEntry, 'at'>[] = [
+  { id: 'mom', name: 'Mom', number: '+1 555 0101', tier: 'critical', outcome: 'rang' },
   {
     id: 'rahul',
     name: 'Rahul',
     number: '+1 555 0102',
     tier: 'inform',
-    at: atToday(2),
     outcome: 'auto-replied',
     autoReply: 'In class, call you at 12',
   },
-  { id: 'prof-sharma', name: 'Prof. Sharma', number: '+1 555 0103', tier: 'inform', at: atToday(3), outcome: 'silenced' },
-  { id: 'delivery', name: 'Delivery', number: '+1 555 0104', tier: 'auto', at: atToday(4), outcome: 'auto-replied' },
-  { id: 'spam', name: 'Spam', number: '+1 555 0199', tier: 'block', at: atToday(5), outcome: 'blocked' },
+  { id: 'prof-sharma', name: 'Prof. Sharma', number: '+1 555 0103', tier: 'inform', outcome: 'silenced' },
+  { id: 'delivery', name: 'Delivery', number: '+1 555 0104', tier: 'auto', outcome: 'auto-replied' },
+  { id: 'spam', name: 'Spam', number: '+1 555 0199', tier: 'block', outcome: 'blocked' },
 ];
 
 const notificationSamples: Omit<HeldNotification, 'id' | 'at'>[] = [
@@ -140,19 +147,28 @@ const notificationSamples: Omit<HeldNotification, 'id' | 'at'>[] = [
   { app: 'Delivery', title: 'Driver nearby', text: 'Your order should arrive soon.', group: 'shown', score: 73 },
 ];
 
-const heldNotifications: HeldNotification[] = notificationSamples.map((sample, index) => ({
-  ...sample,
-  id: `demo-notification-${index + 1}`,
-  at: atToday(index + 1),
-}));
+function getDemoCallLog(): CallLogEntry[] {
+  return callLog.map((entry, index) => ({
+    ...entry,
+    at: atToday(...DEMO_TIMES[index % DEMO_TIMES.length]),
+  }));
+}
+
+function getDemoNotifications(): HeldNotification[] {
+  return notificationSamples.map((sample, index) => ({
+    ...sample,
+    id: `demo-notification-${index + 1}`,
+    at: atToday(...DEMO_TIMES[index % DEMO_TIMES.length]),
+  }));
+}
 
 const nextUp: NextUp = { title: 'DBMS', startTime: '10:00', leaveTime: '9:35' };
 
 export function getHomeFallback() {
   return {
     mode: { ...activeMode, apps: [...activeMode.apps] },
-    calls: callLog.map((entry) => ({ ...entry })),
-    notifications: heldNotifications.map((notification) => ({ ...notification })),
+    calls: getDemoCallLog(),
+    notifications: getDemoNotifications(),
     nextUp: { ...nextUp },
   };
 }
@@ -224,7 +240,7 @@ export async function getCallLog(today: string): Promise<CallLogEntry[]> {
   if (result.implemented) {
     return result.value.entries;
   }
-  return callLog.filter((entry) => entry.at.slice(0, 10) === today).map((entry) => ({ ...entry }));
+  return getDemoCallLog().filter((entry) => isoDate(new Date(entry.at)) === today);
 }
 
 export async function getHeldNotifications(): Promise<HeldNotification[]> {
@@ -236,7 +252,7 @@ export async function getHeldNotifications(): Promise<HeldNotification[]> {
   if (result.implemented) {
     return result.value.notifications;
   }
-  return heldNotifications.map((notification) => ({ ...notification }));
+  return getDemoNotifications();
 }
 
 export async function speak(text: string): Promise<void> {

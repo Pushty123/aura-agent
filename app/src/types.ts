@@ -70,7 +70,7 @@ export interface Insight {
   notEnoughData?: boolean;
 }
 
-export type DataKind = 'day' | 'food' | 'goal' | 'settings' | 'workout' | 'health' | 'cycle';
+export type DataKind = 'day' | 'food' | 'goal' | 'settings' | 'workout' | 'health' | 'cycle' | 'aura-mode';
 
 // Shared contract – change only via a PR approved by all three.
 export type ModeId = 'drive' | 'office' | 'family' | 'sleep' | 'busy' | 'free';

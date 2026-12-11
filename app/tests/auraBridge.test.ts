@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ActionLog } from '../src/types';
 import { add, get, subscribe, undo } from '../src/aura/actionLog';
 import {
@@ -8,15 +8,26 @@ import {
   setMode,
 } from '../src/aura/auraBridge';
 import { DEFAULT_MODES } from '../src/aura/modes';
+import { isoDate, today } from '../src/lib/dates';
 import { createVault, getAll, lock } from '../src/lib/vault';
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('AURA web bridge demo', () => {
-  it('uses the in-memory modes, call log, and held notification samples', async () => {
+  it.each([
+    ['early morning', 0, 30],
+    ['late night', 23, 30],
+  ])('uses the in-memory modes, call log, and held notification samples at %s', async (_timeOfDay, hour, minute) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 11, hour, minute));
+
     const driveMode = DEFAULT_MODES.find((mode) => mode.id === 'drive')!;
     await setMode(driveMode);
     expect(await getActiveMode()).toMatchObject({ id: 'drive', notifPolicy: 'read-aloud' });
 
-    const calls = await getCallLog(new Date().toISOString().slice(0, 10));
+    const calls = await getCallLog(today());
     expect(calls).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: 'Mom', tier: 'critical', outcome: 'rang' }),
       expect.objectContaining({
@@ -28,6 +39,8 @@ describe('AURA web bridge demo', () => {
     ]));
     const notifications = await getHeldNotifications();
     expect(notifications).toHaveLength(23);
+    expect(calls.every((call) => isoDate(new Date(call.at)) === today())).toBe(true);
+    expect(notifications.every((item) => isoDate(new Date(item.at)) === today())).toBe(true);
     expect(new Set(notifications.map((item) => item.group))).toEqual(
       new Set(['shown', 'friends', 'work', 'social']),
     );

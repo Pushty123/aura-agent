@@ -136,6 +136,7 @@ export async function exportAll(): Promise<string> {
     food: await getAll('food'),
     goal: await getAll('goal'),
     settings: await getAll('settings'),
+    auraModes: await getAll('aura-mode'),
     workout: await getAll('workout'),
     health: await getAll('health'),
     cycle: await getAll('cycle'),

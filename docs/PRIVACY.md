@@ -4,6 +4,7 @@
 |---|---|---|
 | Sleep, steps, screen, mood, food, daily targets, personal goals and milestones, bucket list, celebration preferences | IndexedDB on device | AES-256-GCM ciphertext |
 | Routine and water settings, progress, and reminder responses | IndexedDB on device | AES-256-GCM ciphertext |
+| Life mode configurations | IndexedDB on device | AES-256-GCM ciphertext |
 | Consent flags, audit log | IndexedDB | Plaintext (no health values) |
 | Passphrase / key | Memory only while unlocked | Never stored |
 | Optional backup | Relay server | Ciphertext only, random mailbox id |

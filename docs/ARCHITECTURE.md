@@ -17,8 +17,10 @@ Key rules
 4. Native actions (alarm, calendar) always require an explicit Confirm tap.
 
 The shared AURA mode and contact contract plus the web bridge fallback are **DEMO**.
-The Home voice sheet and local mode/focus previews are **DEMO**; the Android
-`AuraNative` plugin must implement the mode/focus contract before enforcement is real.
+The Life Modes screen, encrypted mode editor, and show-before-doing previews are
+**BUILT**. Mode/focus enforcement remains **DEMO**; the Android `AuraNative`
+plugin must implement the mode/focus contract before enforcement is real.
+The Home voice sheet and its local mode/focus previews are **DEMO**.
 The Android `AuraNative` plugin does not yet implement these mode, focus, contact,
 call-log, notification, or voice methods. `AuraHome` is also **DEMO**: its mode,
 call, notification, and next-calendar-item values come from the in-memory bridge
