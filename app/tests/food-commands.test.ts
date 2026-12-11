@@ -59,14 +59,14 @@ describe('command parsing', () => {
       minute: 0,
     });
     expect(parseCommand('remind me to walk at 5 pm', '2026-11-24')).toMatchObject({
-      type: 'event',
+      type: 'reminder',
       title: 'walk',
       date: '2026-11-24',
       hour: 17,
       minute: 0,
     });
     expect(parseCommand('remind me to walk tomorrow at 5 pm', '2026-11-24')).toMatchObject({
-      type: 'event',
+      type: 'reminder',
       title: 'walk',
       date: '2026-11-25',
       hour: 17,

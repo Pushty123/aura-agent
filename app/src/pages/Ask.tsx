@@ -22,7 +22,7 @@ import { runInsights } from '../insights/engine';
 import { balanceScore } from '../insights/balance';
 import { mean } from '../insights/stats';
 import { parseCommand, type Command } from '../commands/parse';
-import { runCommand } from '../native/bridge';
+import { executeCommand } from '../commands/run';
 import { today } from '../lib/dates';
 import { askSmart, buildContext, getAiConsent, setAiConsent, smartStatus, type Turn } from '../lib/ai';
 import { getSession } from '../lib/account';
@@ -181,12 +181,28 @@ export function Ask({ days }: { days: DayRecord[] }) {
     const ts = Date.now();
     const userMsg: Message = { id: `u-${ts}`, role: 'user', text: question };
 
+    // A card is waiting: "yes" / "cancel" (typed or spoken) answers it.
+    if (pending && pending.type !== 'unknown') {
+      if (/^(yes|yeah|yep|yup|ok(ay)?|sure|confirm|do it|go ahead|haan|ha|han|theek hai)\b/i.test(question)) {
+        addMessages(userMsg);
+        await confirmPending();
+        return;
+      }
+      if (/^(no|nope|cancel|stop|don'?t|leave it|nahi)\b/i.test(question)) {
+        addMessages(userMsg);
+        cancelPending();
+        return;
+      }
+    }
+
     // Typed actions always go through the Confirm card, never straight to a model.
     const cmd = parseCommand(question, today());
     if (cmd.type !== 'unknown') {
-      addMessages(userMsg, { id: `a-${ts}`, role: 'aura', text: 'I can do that. Please check the details and confirm below.' });
+      const ask = `${cmd.summary} Shall I do it? Say yes or tap Confirm.`;
+      addMessages(userMsg, { id: `a-${ts}`, role: 'aura', text: ask });
       setCmdResult(null);
       setPending(cmd);
+      void maybeSpeak(`a-${ts}`, ask);
       return;
     }
 
@@ -246,6 +262,28 @@ export function Ask({ days }: { days: DayRecord[] }) {
         : `I can answer questions about your sleep, steps, screen time, water, mood, food, streaks and this week. ${loggedIn ? 'Switch on smart replies above to chat about anything.' : 'Log in (☰ menu) and switch on smart replies to chat about anything.'}`,
       meta: res ? `Built-in answer · ${res.meta}` : 'Built-in answer',
     });
+  }
+
+  async function confirmPending() {
+    if (!pending || pending.type === 'unknown' || busy) return;
+    setBusy(true);
+    try {
+      const res = await executeCommand(pending);
+      setCmdResult({ ok: res.ok, text: res.message });
+      setPending(null);
+      const id = `r-${Date.now()}`;
+      addMessages({ id, role: 'aura', text: res.message, meta: res.ok ? 'Done on this phone' : 'Not done' });
+      void maybeSpeak(id, res.message);
+    } catch (e) {
+      setCmdResult({ ok: false, text: e instanceof Error ? e.message : 'Could not do that.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function cancelPending() {
+    setPending(null);
+    addMessages({ id: `c-${Date.now()}`, role: 'aura', text: 'Okay, cancelled. Nothing was changed.' });
   }
 
   async function say(id: string, t: string) {
@@ -370,16 +408,7 @@ export function Ask({ days }: { days: DayRecord[] }) {
                   type="button"
                   className="btn primary sm"
                   disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      const res = await runCommand(pending);
-                      setCmdResult({ ok: res.ok, text: res.message });
-                      setPending(null);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
+                  onClick={() => void confirmPending()}
                 >
                   {busy ? 'Running…' : 'Confirm'}
                 </button>
@@ -387,7 +416,7 @@ export function Ask({ days }: { days: DayRecord[] }) {
                   type="button"
                   className="btn sm"
                   disabled={busy}
-                  onClick={() => setPending(null)}
+                  onClick={() => cancelPending()}
                 >
                   Cancel
                 </button>
