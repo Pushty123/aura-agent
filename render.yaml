@@ -19,6 +19,15 @@ services:
           property: connectionString
       - key: AURA_SECRET
         generateValue: true
+      # Founder/admin routes (/admin/...). Render makes a random value; copy it from the dashboard.
+      - key: AURA_ADMIN_TOKEN
+        generateValue: true
+      # Admin 2FA: run `python admin_auth.py setup` in relay/ and paste the secret it prints.
+      - key: AURA_ADMIN_TOTP_SECRET
+        sync: false
+      # Firebase push: the whole service account JSON from the Firebase console.
+      - key: AURA_FCM_SERVICE_ACCOUNT
+        sync: false
       # No email server yet: the 6-digit sign-up code is shown on screen instead.
       - key: AURA_DEV_MODE
         value: "1"
